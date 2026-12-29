@@ -1,0 +1,55 @@
+body {
+  margin: 0;
+  background-color: #011525;
+  color: #ffecd1;
+  font-family: system-ui, sans-serif;
+  text-align: center;
+}
+
+.desk {
+  position: relative;
+  width: min(100%, 1400px);
+  aspect-ratio: 1670 / 941;
+  margin: auto;
+  background: url('assets/desk-empty.png') center / cover;
+}
+
+.hotspot {
+  position: absolute;
+  border: none;
+  background: transparent;
+  color: transparent;
+  cursor: pointer;
+}
+
+.hotspot:hover,
+.hotspot:focus-visible {
+  color: #ffecd1;
+  outline: 2px solid #ff7d00;
+  background: #01152566;
+}
+
+.books {
+  top: 11%;
+  left: 19%;
+  width: 25%;
+  height: 19%;
+}
+
+.movies {
+  top: 71%;
+  left: 34%;
+  width: 32%;
+  height: 13%;
+}
+
+.games {
+  top: 56%;
+  left: 82%;
+  width: 12%;
+  height: 31%;
+}
+
+.music {
+  /* TODO: Position the CD tower hotspot */
+}
