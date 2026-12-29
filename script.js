@@ -7,5 +7,6 @@ hotspots.forEach(button => {
 
     // TODO: Update the status paragraph
     // to display "Opening music...", etc.
+    status.textContent = `Opening ${media}...`;
   });
 });
