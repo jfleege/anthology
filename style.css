@@ -51,5 +51,14 @@ body {
 }
 
 .music {
-  /* TODO: Position the CD tower hotspot */
+  top: 80%;
+  left: 19%;
+  width: 25%;
+  height: 19%;
+}
+
+.hotspot {
+  background: rgba(255, 125, 0, 0.25);
+  border: 2px dashed #ff7d00;
+  color: white;
 }
