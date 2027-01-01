@@ -223,3 +223,20 @@ body:not(.pixel-mode) .photo-preview canvas{image-rendering:auto}
 .mug-steam{opacity:0;animation:quiet-vapor 9.6s infinite ease-in-out;transform-origin:183px 721px}
 @keyframes quiet-vapor{0%,100%{opacity:0;transform:translateY(0)}12%{opacity:.35}33%{opacity:0;transform:translateY(-25px)}34%,99%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.mug-steam{animation:none;opacity:.13}}
+
+/* Keep typography consistent across every in-room surface, including
+   empty-list copy, control labels and storage/export settings. */
+.pixel-mode :is(dialog,.monitor-interface,.object-interface,.scene-caption,.media-hint),
+.pixel-mode :is(dialog,.monitor-interface,.object-interface,.scene-caption,.media-hint) * {
+  font-family:Pixelify,monospace!important;
+}
+.pixel-mode #backupMount button{border-radius:2px}
+#settingsStatus:empty{display:none}
+.settings-body #yearFilter{
+  appearance:none;-webkit-appearance:none;min-width:112px;
+  padding:7px 30px 7px 11px;
+  background-color:#122c37;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M2 2l4 4 4-4' fill='none' stroke='%23ffecd1' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-size:12px 8px;background-position:right 11px center;
+}
+.pixel-mode .settings-body #yearFilter{border-radius:2px}

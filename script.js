@@ -86,7 +86,7 @@
     return combined().filter(e=>keys.includes(e.category)&&(year==='all'||e.date?.startsWith(year))).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||a.title.localeCompare(b.title));
   }
   const collection=k=>filtered().filter(e=>e.category===k);
-  function status(s){$('saveStatus').textContent=s||(!storageOkay?'Browser storage unavailable • export your entries':serverMode?'LOCAL FILES • SAVES TO REPOSITORY':'BROWSER STORAGE • EXPORT TO BACK UP');$('settingsStatus').textContent=$('saveStatus').textContent;}
+  function status(s){$('saveStatus').textContent=s||(!storageOkay?'Browser storage unavailable • export your entries':serverMode?'LOCAL FILES • SAVES TO REPOSITORY':'BROWSER STORAGE • EXPORT TO BACK UP');$('settingsStatus').textContent=demo?'':$('saveStatus').textContent;}
   function persist(){try{localStorage.setItem(storageKey,JSON.stringify(saved));return true;}catch{storageOkay=false;status('Storage unavailable • export entries before leaving');return false;}}
   async function load(){
     // Local mode is optional. A static site safely falls back to checked-in indexes.
