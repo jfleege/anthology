@@ -71,3 +71,15 @@ test('diagnostic reports only error codes and accepts valid signed browser cooki
   const body=await (await worker.fetch(await make('/',{},'other@example.com'),env,{})).json();
   assert.deepEqual(body,{error:'Private Anthology: sign-in or configuration required.',diagnostic:'EMAIL_MISMATCH'});
 });
+
+test('travel pins validate, survive unrelated media writes, sync and delete with private collection',async()=>{
+  const pin={id:'trip-1',title:'Chicago, Illinois, United States',lat:41.8781,lon:-87.6298,date:'2027-01-01'};
+  const legacy=applyDelta(empty,{travelAdd:[pin]});assert.deepEqual(legacy.travel,[pin]);
+  assert.deepEqual(applyDelta(legacy,{entries:[book]}).travel,[pin]);
+  for(const bad of [{...pin,lat:91},{...pin,lon:-181},{...pin,id:'../bad'},{...pin,title:''}])assert.throws(()=>applyDelta(empty,{travelAdd:[bad]}));
+  const post=async delta=>worker.fetch(await make('/api/collection',{method:'POST',headers:{Origin:'https://room.example','Content-Type':'application/json'},body:JSON.stringify(delta)}),env,{});
+  conflict=true;const saved=await post({travelAdd:[pin]});assert.equal(saved.status,200);const body=await saved.json();
+  assert.deepEqual(body.travel,[pin]);assert.equal(body.entries[0].id,book.id);assert.ok(body.planned.some(p=>p.id==='q-concurrent'));
+  const synced=await worker.fetch(await make('/api/collection'),env,{});assert.deepEqual((await synced.json()).travel,[pin]);
+  const removed=await post({travelRemove:[pin.id]});assert.deepEqual((await removed.json()).travel,[]);assert.equal(state.entries[0].id,book.id);
+});

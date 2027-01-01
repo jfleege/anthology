@@ -39,6 +39,15 @@
   let base=[],saved=[],storageOkay=true,serverMode=false,demo=false,packed=false,selectedCategory='books',selectedIndex=0,editing=null,openedCollection=false,screenCategory=null,monitorMode=null,objectMode=null;
   try{ const raw=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isArray(raw))saved=raw.map(e=>normalize(e,e.category,e.id)).filter(Boolean); }catch{storageOkay=false;}
   const queueTitles={books:'To read',movies:'To watch',music:'To listen',games:'To play'};
+  const travelKey='anthology.travel.v1';let travelPins=[];
+  function normalizeTravel(raw){if(!Array.isArray(raw))return [];return raw.filter(p=>p&&validId(p.id)&&clean(p.title)&&Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&Math.abs(p.lat)<=90&&Math.abs(p.lon)<=180).map(p=>({id:p.id,title:clean(p.title),lat:p.lat,lon:p.lon,date:/^\d{4}-\d{2}-\d{2}$/.test(p.date||'')?p.date:''}));}
+  if(!cloudMode)try{travelPins=normalizeTravel(JSON.parse(localStorage.getItem(travelKey)||'[]'));}catch{}
+  function paintTravel(){window.AnthologyTravel.setPins(travelPins);AnthologyRoom.travel?.(travelPins);}
+  async function saveTravel(add,remove){
+    if(cloudMode){if(!cloudReady)throw Error('Cloud collection is not loaded; sign in or reload first.');await cloudSave({travelAdd:add,travelRemove:remove});}
+    else{const records=new Map(travelPins.map(p=>[p.id,p]));remove.forEach(id=>records.delete(id));normalizeTravel(add).forEach(p=>records.set(p.id,p));const next=[...records.values()];localStorage.setItem(travelKey,JSON.stringify(next));travelPins=next;}
+    paintTravel();
+  }
   const queueKey='anthology.planned.v1';let planned=[],queueCategory='books',queuedLog=null;
   function normalizeQueue(raw){if(!Array.isArray(raw))return [];return raw.filter(r=>r&&Object.hasOwn(queueTitles,r.category)&&validId(r.id)&&clean(r.title)).map(r=>({id:r.id,category:r.category,title:clean(r.title)}));}
   try{planned=normalizeQueue(JSON.parse(localStorage.getItem(queueKey)||'[]'));}catch{}
@@ -96,7 +105,7 @@
   function persist(){try{localStorage.setItem(storageKey,JSON.stringify(saved));return true;}catch{storageOkay=false;status('Storage unavailable • export entries before leaving');return false;}}
   function applyCloud(data){
     if(data?.format!=='anthology-v2'||!Array.isArray(data.entries)||!Array.isArray(data.planned))throw Error('Unexpected cloud response. Reload and try again.');
-    base=data.entries.map(r=>normalize(r,r.category,r.id)).filter(Boolean);saved=[];planned=normalizeQueue(data.planned);cloudReady=true;
+    base=data.entries.map(r=>normalize(r,r.category,r.id)).filter(Boolean);saved=[];planned=normalizeQueue(data.planned);travelPins=normalizeTravel(data.travel);cloudReady=true;paintTravel();
   }
   async function cloudSave(delta){
     if(cloudBusy)throw Error('Another sync is running. Try again in a moment.');
@@ -138,7 +147,7 @@
     $('yearFilter').replaceChildren(new Option('All time','all'),...years.map(y=>new Option(String(y),String(y))));
     $('yearFilter').value=years.includes(Number(previous))?previous:'all';
     const media=Object.fromEntries(keys.map(k=>[k,collection(k)]));
-    AnthologyRoom.render(media);paintQueues();
+    AnthologyRoom.render(media);paintQueues();paintTravel();
     $('totalCount').textContent=filtered().length+' logged';
     $('roomState').textContent=demo?'FILLED ROOM PREVIEW':'YOUR COLLECTION';
     $('demoToggle').textContent=demo?'Return to my room':'Filled room preview';$('demoToggle').setAttribute('aria-pressed',String(demo));$('roomPreview').textContent=demo?'My room':'Preview';$('roomPreview').setAttribute('aria-pressed',String(demo&&!packed));$('packedPreview').textContent=demo&&packed?'Packed ✓':'Max preview';$('packedPreview').setAttribute('aria-pressed',String(demo&&packed));$('roomLog').disabled=demo;
@@ -339,7 +348,7 @@
   $('lampToggle').onclick=()=>AnthologyRoom.allLights?AnthologyRoom.allLights():setLamp();$('resetScreen').onclick=()=>{if(monitorMode)exitMonitor();screenCategory=null;AnthologyRoom.screen(null);document.querySelector('#main-screen').closest('[data-media]').dataset.media='games';document.querySelector('#main-screen').closest('[data-media]').setAttribute('aria-label','Open games');document.querySelector('#portrait-screen').closest('[data-media]').dataset.media='movies';document.querySelector('#portrait-screen').closest('[data-media]').setAttribute('aria-label','Open film and TV');};
   $('exportButton').onclick=()=>{
     const actualDemo=demo;demo=false;const entries=combined();demo=actualDemo;
-    const blob=new Blob([JSON.stringify({format:'anthology-v2',entries,planned},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='anthology-collection-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+    const blob=new Blob([JSON.stringify({format:'anthology-v2',entries,planned,travel:travelPins},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='anthology-collection-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   };
   $('importButton').onclick=()=>$('importFile').click();
   $('importFile').onchange=async e=>{
@@ -348,12 +357,12 @@
       const data=JSON.parse(await file.text());const raw=Array.isArray(data)?data:data.entries;
       if(!Array.isArray(raw))throw Error('Choose an exported Anthology collection.');
       const rows=raw.map(r=>normalize(r,r.category,r.id)).filter(Boolean);if(rows.length!==raw.length)throw Error('Some entries have missing or invalid titles/categories.');
-      if(cloudMode){await cloudSave({entries:rows,queueAdd:!Array.isArray(data)?normalizeQueue(data.planned):[]});demo=false;render();status('IMPORTED '+rows.length+' ENTRIES TO PRIVATE GITHUB');return;}
+      if(cloudMode){await cloudSave({entries:rows,queueAdd:!Array.isArray(data)?normalizeQueue(data.planned):[],travelAdd:!Array.isArray(data)?normalizeTravel(data.travel):[]});demo=false;render();status('IMPORTED '+rows.length+' ENTRIES TO PRIVATE GITHUB');return;}
       for(const row of rows){
         if(serverMode){const res=await fetch('api/entries',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(row)});if(!res.ok)throw Error('Could not finish importing. Previously imported entries were saved.');base=base.filter(x=>x.category!==row.category||x.id!==row.id);base.push(row);}
         else{saved=saved.filter(x=>x.category!==row.category||x.id!==row.id);saved.push(row);}
       }
-      if(!serverMode&&!persist())throw Error('Browser storage unavailable.');if(!Array.isArray(data)&&Array.isArray(data.planned)){const next=new Map(planned.map(r=>[r.id,r]));normalizeQueue(data.planned).forEach(r=>next.set(r.id,r));if(!await saveQueue([...next.values()]))throw Error('Could not import planned lists.');}demo=false;render();status('IMPORTED '+rows.length+' ENTRIES');
+      if(!serverMode&&!persist())throw Error('Browser storage unavailable.');if(!Array.isArray(data)&&Array.isArray(data.planned)){const next=new Map(planned.map(r=>[r.id,r]));normalizeQueue(data.planned).forEach(r=>next.set(r.id,r));if(!await saveQueue([...next.values()]))throw Error('Could not import planned lists.');}if(!Array.isArray(data)&&Array.isArray(data.travel))await saveTravel(normalizeTravel(data.travel),[]);demo=false;render();status('IMPORTED '+rows.length+' ENTRIES');
     }catch(err){status(err.message);}finally{e.target.value='';}
   };
   // Move existing controls to settings; keeping the main view almost entirely the room.
@@ -361,6 +370,9 @@
   $('backupMount').append($('importButton'),$('exportButton'),$('importFile'));
   $('roomSettings').onclick=()=>$('settingsDialog').showModal();
   $('roomStats').onclick=()=>window.Anthology.openStats();$('roomLog').onclick=()=>window.Anthology.openLog();$('roomPreview').onclick=()=>$('demoToggle').click();
+  window.AnthologyTravel.init({pins:()=>travelPins,save:saveTravel,cloud:cloudMode,home:()=>AnthologyRoom.home?.()});
+  window.Anthology.openTravel=()=>window.AnthologyTravel.open();
+  const mapShortcut=el('button','quiet','Travel map');mapShortcut.onclick=()=>{$('settingsDialog').close();if(AnthologyRoom.focusTravel)AnthologyRoom.focusTravel();else window.Anthology.openTravel();};$('queueShortcuts').append(mapShortcut);
   let photoIndex=0,photoToken=0;
   function openPhoto(i){
     photoIndex=((i%3)+3)%3;

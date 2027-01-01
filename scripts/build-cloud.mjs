@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 const out=resolve('.cloud-assets');
 rmSync(out,{recursive:true,force:true});
 mkdirSync(out,{recursive:true});
-for(const file of ['index.html','style.css','script.js','room.js','three-room.js','poster-art.js','desk-dog.js','vendor','assets/icon.svg','assets/desk-empty.png','assets/posters']){
+for(const file of ['index.html','style.css','script.js','room.js','three-room.js','poster-art.js','desk-dog.js','travel-map.js','vendor','assets/icon.svg','assets/desk-empty.png','assets/posters','assets/maps']){
   const target=resolve(out,file);
   mkdirSync(resolve(target,'..'),{recursive:true});
   cpSync(file,target,{recursive:true});

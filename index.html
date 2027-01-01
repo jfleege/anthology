@@ -6,11 +6,12 @@
   <meta name="theme-color" content="#011525">
   <title>Anthology · My media room</title>
   <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=travel6">
   <script src="poster-art.js" defer></script>
   <script src="room.js" defer></script>
-  <script src="script.js" defer></script>
-  <script type="module" src="three-room.js"></script>
+  <script src="travel-map.js?v=7" defer></script>
+  <script src="script.js?v=atlas7" defer></script>
+  <script type="module" src="three-room.js?v=cd-rack2"></script>
 </head>
 <body>
   <script>if(new URLSearchParams(location.search).get("view")!=="framed")document.body.classList.add("viewport-fit");</script>
@@ -35,6 +36,18 @@
     <footer><span>ANTHOLOGY / A PERSONAL ARCHIVE</span><span id="saveStatus" role="status">Loading collection…</span><div><button id="importButton">Import JSON</button><button id="exportButton">Export collection</button><input type="file" id="importFile" accept=".json,application/json" hidden></div></footer>
   </main>
   <dialog id="queueDialog" aria-labelledby="queueTitle"><div class="dialog-head"><h2 id="queueTitle">To watch</h2><form method="dialog"><button class="icon-button" aria-label="Close list">×</button></form></div><div class="queue-body"><form id="queueForm"><label for="queueInput">Add something for later</label><div><input id="queueInput" maxlength="160" required placeholder="Title"><button type="submit" class="primary">＋ Add</button></div></form><ul id="queueItems"></ul><p id="queueMessage" role="status">Saved in this browser, included in collection export.</p></div></dialog>
+  <dialog id="travelDialog" aria-labelledby="travelTitle">
+    <div class="dialog-head"><div><p class="eyebrow">PLACES I'VE BEEN</p><h2 id="travelTitle">Travel map</h2></div><form method="dialog"><button class="icon-button" aria-label="Return to desk">×</button></form></div>
+    <div class="travel-body">
+      <div class="travel-map-tools"><label for="travelSearch">Find a city</label><input id="travelSearch" type="search" placeholder="e.g. Chicago, London, Tokyo" autocomplete="off"><div class="travel-zoom"><button id="travelBack" type="button" disabled>‹ Back</button><button id="travelZoomOut" type="button" aria-label="Zoom out">−</button><button id="travelZoomIn" type="button" aria-label="Zoom in">+</button><button id="travelReset" type="button">World</button></div></div>
+      <div id="travelResults" class="travel-results" aria-live="polite"></div>
+      <div class="travel-crumb"><div id="travelRegion" class="travel-region" aria-live="polite">World · choose a continent</div><span id="travelHover"></span></div><div class="travel-frame"><canvas id="travelCanvas" width="1440" height="720" aria-label="Interactive map of the world. Search for a city or click on a location to place a pin."></canvas></div>
+      <form id="travelForm" class="travel-form"><label>Place<input id="travelName" maxlength="160" placeholder="Select a city or map point" required></label><label>Visited (optional)<input id="travelDate" type="date"></label><button id="travelSave" type="submit" class="primary" disabled>＋ Place pin</button></form>
+      <div class="travel-info"><span id="travelCoords">Choose a continent, country, state/province, then city or search directly.</span><strong id="travelCount">0 places visited</strong></div>
+      <div id="travelPins" class="travel-pins"></div><p id="travelMessage" role="status"></p>
+      <small class="travel-attribution">Natural Earth · city, country &amp; subdivision data (public domain). Boundaries are illustrative.</small>
+    </div>
+  </dialog>
   <dialog id="photoDialog" aria-labelledby="photoTitle">
     <div class="dialog-head"><h2 id="photoTitle">Wall memories</h2><form method="dialog"><button class="icon-button" aria-label="Close memory">×</button></form></div>
     <div class="photo-preview" id="photoPreview"></div>

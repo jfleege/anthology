@@ -179,6 +179,24 @@ const posters=group();
   }
 
 });
+// Framed atlas on the right acoustic wall; its pin positions are drawn
+// from the same private collection as the interactive close-up map.
+const mapBoard=group(scene,4.975,3.02,.45);mapBoard.rotation.y=-Math.PI/2;
+const mapW=3.36,mapH=1.68;
+const mapMount=mat('#d9c8a2',.95),tackMat=mat('#a7744d',.5,.3),mapPinMat=mat('#c5362c',.35),mapPinStem=mat('#7a2525',.55);
+// A thin unframed, pinned paper sheet with tiny corner tacks.
+box(mapBoard,mapW+.015,mapH+.015,.008,0,0,.043,mapMount);
+for(const x of [-mapW/2+.055,mapW/2-.055])for(const y of [-mapH/2+.055,mapH/2-.055])mesh(mapBoard,new T.SphereGeometry(.016,9,7),tackMat,x,y,.068);
+const mapPinGroup=group(mapBoard);const travelPinGeo=new T.SphereGeometry(.031,12,8),travelStemGeo=new T.CylinderGeometry(.008,.008,.042,8);
+const mapBoardMat=new T.MeshBasicMaterial({color:'#7894a0'});plane(mapBoard,mapW,mapH,0,0,.052,mapBoardMat);
+mapBoard.userData.action='travel';clickable.push(mapBoard);
+let boardPins=[],boardSignature='',mapLoaded=false;
+function drawTravelBoard(pins=boardPins,force=false){
+ boardPins=pins;const signature=JSON.stringify(pins)+renderMode;if(!mapLoaded||(!force&&signature===boardSignature))return;
+ boardSignature=signature;mapPinGroup.clear();for(const pin of pins){const x=pin.lon/180*mapW/2,y=pin.lat/90*mapH/2;const stem=mesh(mapPinGroup,travelStemGeo,mapPinStem,x,y,.074);stem.rotation.x=Math.PI/2;mesh(mapPinGroup,travelPinGeo,mapPinMat,x,y,.102);}const w=renderMode==='16'?256:renderMode==='32'?512:1024;
+ mapBoardMat.map?.dispose();mapBoardMat.map=texture(w,w/2,(c,W,H)=>window.AnthologyTravel.draw(c,W,H,[]));if(renderMode==='smooth'){mapBoardMat.map.magFilter=T.LinearFilter;mapBoardMat.map.minFilter=T.LinearMipmapLinearFilter;}else{mapBoardMat.map.magFilter=T.NearestFilter;mapBoardMat.map.minFilter=T.NearestFilter;mapBoardMat.map.generateMipmaps=false;}mapBoardMat.color.set('#ffffff');mapBoardMat.needsUpdate=true;
+}
+window.AnthologyTravel.load().then(()=>{mapLoaded=true;drawTravelBoard(boardPins,true);}).catch(()=>{});
 // Taller worktop, with all desktop objects and their animations sharing
 // a single coordinate system. Scale around the rear edge to keep wall clearance.
 const deskY=.91,worktopY=1.12,deskScale=1.06;
@@ -330,7 +348,7 @@ const fringeMat=mat('#5c7391');
 for(let i=0;i<=30;i++){const p=throwPoint(i/30,1),end=p.clone().add(V(.008*Math.sin(i*3),-.045-.018*Math.sin(i*2),-.013));bar(bedroomBed,p,end,.0027,fringeMat);}
 // Tall three-panel apartment window on the left wall. A hand-drawn
 // layered nighttime cityscape sits behind actual recessed sash geometry.
-const cityWindow=group(scene,-5.07,2.40,.82);cityWindow.rotation.y=Math.PI/2;
+const cityWindow=group(scene,-5.07,2.40,1.76);cityWindow.rotation.y=Math.PI/2;
 const windowW=2.86,windowH=2.30;
 const cityFlicker=[];
 const nightCity=texture(1024,824,(c,w,h)=>{
@@ -457,7 +475,21 @@ box(ac,.135,.175,.025,.327,-.065,.27,acHousing);
 for(const y of [-.098,.020]){const knob=cyl(ac,.034,.034,.029,.324,y,.293,acGrille,18);knob.rotation.x=Math.PI/2;}
 sphere(ac,.012,.326,-.153,.290,new T.MeshBasicMaterial({color:'#6da785'}),1,1,.25);
 for(const x of [-.45,.45])box(ac,.060,.35,.035,x,0,-.16,windowRecess);
-const cityBounce=new T.PointLight('#8aaddf',2.1,4.2,1.8);cityBounce.position.set(-4.75,2.15,.82);scene.add(cityBounce);
+const cityBounce=new T.PointLight('#8aaddf',2.1,4.2,1.8);cityBounce.position.set(-4.75,2.15,1.76);scene.add(cityBounce);
+// Chicago Bears paper poster, mounted on the left wall beside the window.
+const bearsPoster=group(scene,-5.105,2.64,-.86);bearsPoster.rotation.y=Math.PI/2;bearsPoster.rotation.z=-.087;
+const bearsCrop=[12,37,420,611],bearsH=2.13,bearsW=bearsH*bearsCrop[2]/bearsCrop[3];
+box(bearsPoster,bearsW+.021,bearsH+.021,.006,0,0,0,paper);
+const bearsPaper=mat('#ffffff',.91);plane(bearsPoster,bearsW,bearsH,0,0,.004,bearsPaper);
+registerWallTexture(bearsPaper,'assets/posters/chicago-bears.png',bearsCrop[3]/bearsCrop[2],'poster',bearsCrop,.78);
+for(const x of [-bearsW/2+.055,bearsW/2-.055]){const tape=box(bearsPoster,.105,.047,.007,x,bearsH/2-.025,.008,mat('#bca888',.92));tape.rotation.z=x>0?.12:-.12;}
+// Slightly smaller vintage Illinois print, irregularly layered over the Bears print's upper corner.
+const illinoisPoster=group(scene,-5.083,3.25,-1.66);illinoisPoster.rotation.y=Math.PI/2;illinoisPoster.rotation.z=.115;
+const illinoisCrop=[24,42,488,702],illinoisH=1.30,illinoisW=illinoisH*illinoisCrop[2]/illinoisCrop[3];
+box(illinoisPoster,illinoisW+.018,illinoisH+.018,.004,0,0,0,paper);
+const illinoisPaper=mat('#ffffff',.94);plane(illinoisPoster,illinoisW,illinoisH,0,0,.004,illinoisPaper);
+registerWallTexture(illinoisPaper,'assets/posters/illinois.png',illinoisCrop[3]/illinoisCrop[2],'poster',illinoisCrop,.95);
+const illinoisTape=box(illinoisPoster,.16,.052,.007,.09,illinoisH/2-.022,.008,mat('#bca888',.9));illinoisTape.rotation.z=-.12;
 const plant=group(scene,2.75,3.34,-1.76);
 const clay=mat('#9d7c57',.91);cyl(plant,.20,.145,.25,0,.125,0,clay);const potRim=mesh(plant,new T.TorusGeometry(.189,.026,6,24),mat('#b99d77'),0,.25,0);potRim.rotation.x=Math.PI/2;cyl(plant,.169,.169,.025,0,.255,0,mat('#3e3b2d'));
 const shades=['#375639','#466c43','#66814a','#7d8b4d','#4b704d'].map(c=>mat(c,.83,0,{side:T.DoubleSide}));
@@ -483,7 +515,7 @@ vine([V(0,.25,0),V(-.12,.48,-.04),V(-.28,.52,.03),V(-.39,.25,.13)],3);
 for(let i=0;i<9;i++){const a=i*2.4,end=V(Math.cos(a)*(.14+(i%3)*.08),.34+(i%4)*.07,Math.sin(a)*.16);bar(plant,V(0,.26,0),end,.008,green);leaf(plant,end,V(Math.cos(a)*.62,.54,Math.sin(a)*.38),.85+(i%3)*.10,i);}
 // Floor-standing fiddle-leaf fig, based on the reference's upright woody
 // trunk, broad sculpted leaves and weathered reddish terracotta planter.
-const floorFig=group(scene,4.32,0,-.05);
+const floorFig=group(scene,4.43,0,-.88);
 floorFig.rotation.y=.26;floorFig.scale.set(1.20,1.22,1.20);
 const terracottaTex=texture(256,256,(c,w,h)=>{
  c.fillStyle='#a35b40';c.fillRect(0,0,w,h);
@@ -740,7 +772,34 @@ for(const [label,x,z,color] of [['Y',.175,-.079,'#e9c95f'],['X',.136,-.040,'#82b
 cyl(controls,.024,.024,.010,0,.103,-.075,mat('#c3c7bc',.55));controllerSymbol('X','#465e4f',0,.110,-.075,.032);
 for(const [x,label] of [[-.039,'▣'],[.039,'≡']]){cyl(controls,.011,.011,.008,x,.102,-.034,trim,16);controllerSymbol(label,'#242d2e',x,.108,-.034,.017);}
 box(controls,.038,.006,.018,0,.102,.016,controllerGrip);
-const rack=mark(group(deskSpace,-2.03,deskY+.57,-1.15),'music');box(rack,.59,1.14,.055,0,0,-.223,dark);box(rack,.045,1.14,.48,-.285,0,0,dark);box(rack,.045,1.14,.48,.285,0,0,dark);box(rack,.59,.075,.48,0,.558,0,dark);box(rack,.62,.07,.50,0,-.585,0,dark);for(let i=0;i<16;i++)box(rack,.54,.014,.41,0,-.50+i*.064,.03,metal);box(rack,.055,1.04,.064,-.27,0,.24,metal);box(rack,.055,1.04,.064,.27,0,.24,metal);frontLabel(rack,.26,.046,0,.527,.264,'COMPACT DISC','#323432');
+// Motorized flip-style CD tower: exposed, pivoting jewel-case banks and a narrow control spine.
+const rack=mark(group(deskSpace,-2.03,deskY+.59,-1.15),'music');rack.rotation.y=.10;
+const rackBlack=mat('#23272b',.43,.10),rackTrim=mat('#626972',.39,.42),rackRail=mat('#3b4148',.52,.24),rackRubber=mat('#16191d',.78),rackLight=new T.MeshBasicMaterial({color:'#f6b36a'});
+const rackBase=cyl(rack,.35,.39,.052,0,-.565,0,rackBlack,36);rackBase.scale.z=.80;
+const rackFoot=cyl(rack,.285,.31,.025,0,-.592,0,rackRubber,36);rackFoot.scale.z=.78;
+roundedBox(rack,.145,1.105,.17,.065,0,.00,.185,rackBlack);
+roundedBox(rack,.078,.845,.024,.011,0,-.058,.278,rackTrim);
+const rackControl=group(rack,0,.370,.28);
+for(let i=0;i<2;i++){const button=cyl(rackControl,.028,.028,.011,0,-i*.075,0,rackRubber,20);button.rotation.x=Math.PI/2;const edge=cyl(rackControl,.022,.022,.008,0,-i*.075,.009,rackTrim,20);edge.rotation.x=Math.PI/2;}
+box(rackControl,.035,.013,.013,0,-.154,.011,rackLight);
+roundedBox(rack,.105,.11,.16,.036,0,.54,.18,rackBlack);
+box(rack,.078,.019,.022,0,.565,.265,rackLight);
+const rackSlots=[];let activeRackFlip=null;
+for(let row=0;row<16;row++)for(const side of [-1,1]){
+ const y=-.49+row*.060,wing=group(rack,side*.155,y,-.12);wing.rotation.y=side*.40;
+ // Individual hinged open trays fan outward, revealing the motorized center.
+ const tray=group(wing,0,0,0),rest=row>=13?[-.12,-.29,-.52][row-13]:0;tray.rotation.x=rest;
+ box(tray,.304,.010,.034,0,0,.025,rackRail);
+ for(const x of [-.145,.145])box(tray,.013,.012,.32,x,0,.178,rackTrim);
+ box(tray,.304,.012,.025,0,0,.335,rackRubber);
+ const hinge=cyl(wing,.018,.018,.28,0,0,.002,rackBlack,8);hinge.rotation.z=Math.PI/2;
+ rackSlots.push({tray,rest,entry:null});
+}
+rackSlots.reverse(); // Begin at the upper flip trays, then fill downward.
+function mountRackCase(slot,entry){slot.entry=entry;updateRackCase(slot);}
+function updateRackCase(slot){if(!slot.entry)return;slot.tray.updateWorldMatrix(true,false);const q=slot.tray.getWorldQuaternion(new T.Quaternion()),base=deskSpace.getWorldQuaternion(new T.Quaternion());slot.entry.position.copy(deskSpace.worldToLocal(slot.tray.localToWorld(V(0,.021,.17))));slot.entry.quaternion.copy(base.invert().multiply(q));}
+function triggerRackFlip(entry){if(activeRackFlip){const old=activeRackFlip.slot;old.tray.rotation.x=old.rest;updateRackCase(old);}const slot=rackSlots.find(s=>s.entry?.userData.entry===entry?.id)||rackSlots[0];activeRackFlip={slot,time:0};}
+function animateRackFlip(dt){if(!activeRackFlip)return;const f=activeRackFlip;f.time+=dt;const t=motion?1:Math.min(1,f.time/.84);f.slot.tray.rotation.x=f.slot.rest-.89*Math.sin(Math.PI*t);updateRackCase(f.slot);if(t>=1){f.slot.tray.rotation.x=f.slot.rest;updateRackCase(f.slot);activeRackFlip=null;}}
 // Personal frames use the same texture-resolution pipeline as the posters.
 // The lower frame is portrait-shaped to fit the new Arch memory.
 function picture(x,y,w,h,index){
@@ -826,8 +885,10 @@ function drawEntries(data){if(typeof clearHover==='function')clearHover();Object
       frontLabel(g,.44,h*.81,0,0,.15,e.title,c);height+=h;mark(g,'books',e.id);mediaMeshes.books.push(g);
     });
   });
-  (data.music||[]).slice(0,16).forEach((e,i)=>{const g=caseBox(contents.music,e,i,.47,.043,.39);g.position.copy(rack.position).add(V(0,-.47+i*.064,.045));g.rotation.y=(i%3-1)*.014;mark(g,'music',e.id);mediaMeshes.music.push(g);});
-  const extras=(data.music||[]).slice(16,32);
+  // Albums populate real slots only; empty trays remain visibly open.
+  for(const slot of rackSlots){slot.entry=null;slot.tray.rotation.x=slot.rest;}activeRackFlip=null;
+  (data.music||[]).slice(0,rackSlots.length).forEach((e,i)=>{const g=caseBox(contents.music,e,i,.275,.025,.285);box(g,.284,.008,.291,0,.012,0,mat('#b1b5b7',.26,.14));mark(g,'music',e.id);mediaMeshes.music.push(g);mountRackCase(rackSlots[i],g);});
+  const extras=(data.music||[]).slice(rackSlots.length, rackSlots.length+16);
   extras.forEach((e,i)=>{const g=caseBox(contents.music,e,i,.40,.032,.37),row=i%8,col=Math.floor(i/8);g.position.set(-1.99+col*.43+(row%3-1)*.017,deskY+.016+row*.032,-.64+(row%3-1)*.02);g.rotation.y=.18+(row%4-1.5)*.034;mark(g,'music',e.id);mediaMeshes.music.push(g);});
   // One grounded, inward-facing, uneven vertical stack per medium. All
   // remaining entries are available on their monitor rather than overflowing the desk.
@@ -862,7 +923,7 @@ function updateScreens(category,entry,count){activeScreen=category;
 // When a book is selected, a physical two-page prop comes forward onto the desk.
 function popProp(category,entry){
   if(selectedProp){selectedProp.removeFromParent();selectedProp=null;}if(!['books','music'].includes(category))return;
-  const item=entry||{title:category==='books'?'Your book':'Your CD',creator:'',color:'#17616d'};
+  const item=entry||{title:category==='books'?'Your book':'Your CD',creator:'',color:'#17616d'};if(category==='music')triggerRackFlip(entry);
   selectedProp=group(deskSpace);propProgress=0;
   const width=category==='books'?.28:.27,depth=category==='books'?.37:.30;
   const left=group(selectedProp,-width/2,0,0),right=group(selectedProp,width/2,0,0);
@@ -906,6 +967,12 @@ function alignObject(){
   objectInterface.classList.toggle('ready',propProgress>.94&&cam.position.distanceTo(goalPos)<.07&&look.distanceTo(goalLook)<.04&&cam.up.distanceTo(goalUp)<.08);
 }
 const targets={books:[V(-1.63,2.66,1.75),V(-1.70,2.58,-1.72)],music:[V(-2.0,1.65,1.12),V(-2.03,1.48,-1.10)].map(deskWorld),movies:[V(.75,1.98,2.05),V(1.55,1.98,-1.08)].map(deskWorld),games:[V(.04,2.10,2.08),V(-.20,1.90,-1.18)].map(deskWorld),art:[V(-1.94,2.90,1.45),V(-1.94,2.90,-2.0)]};
+function focusTravel(){
+ leaveHome();clearTimeout(focusTimer);clearTimeout(focusFollow);goalUp=V(0,1,0);
+ const fit=Math.max(mapH,mapW/cam.aspect)/(2*Math.tan(goalFov*Math.PI/360)*.81);
+ mapBoard.updateWorldMatrix(true,false);goalPos=mapBoard.localToWorld(V(0,0,fit+.1));goalLook=mapBoard.localToWorld(V(0,0,.052));
+ focusTimer=setTimeout(()=>window.Anthology.openTravel(),motion?0:620);
+}
 function focusNote(kind,action){
  leaveHome();clearTimeout(focusTimer);clearTimeout(focusFollow);const item=kind==='stats'?statsNote:queueNotes[kind]?.g||notebook;const p=item.position;
  goalUp=V(0,1,0);goalPos=deskWorld(V(p.x,1.80,1.28));goalLook=deskWorld(V(p.x,1.0,p.z));
@@ -977,7 +1044,7 @@ function endDrag(ev){
 renderer.domElement.addEventListener('pointercancel',endDrag);
 renderer.domElement.addEventListener('lostpointercapture',endDrag);
 renderer.domElement.addEventListener('keydown',ev=>{if(fullViewport&&homeActive&&ev.key==='Home'){ev.preventDefault();resetView();}});
-renderer.domElement.addEventListener('pointerup',ev=>{if(endDrag(ev))return;clearHover();const rect=renderer.domElement.getBoundingClientRect();ray.setFromCamera(new T.Vector2((ev.clientX-rect.left)/rect.width*2-1,-(ev.clientY-rect.top)/rect.height*2+1),cam);const hits=ray.intersectObjects(clickable,true);for(const h of hits){let o=h.object;while(o&&!o.userData.media&&!o.userData.action)o=o.parent;if(!o)continue;if(o.userData.action==='lamp'){window.Anthology.toggleLamp();return;}if(o.userData.action==='barlight'){switchBar();return;}if(o.userData.action==='log'){window.Anthology.openLog();return;}if(o.userData.action==='queue'){window.Anthology.openQueue(o.userData.queue);return;}if(o.userData.action==='stats'){window.Anthology.openStats();return;}if(o.userData.action==='photo'){leaveHome();const p=pictures[o.userData.photo].position;goalPos=V(p.x,p.y,.15);goalLook=p.clone();setTimeout(()=>window.Anthology.openPhoto(o.userData.photo),motion?0:580);return;}window.Anthology.selectObject(o.userData.media,o.userData.entry);return;}});
+renderer.domElement.addEventListener('pointerup',ev=>{if(endDrag(ev))return;clearHover();const rect=renderer.domElement.getBoundingClientRect();ray.setFromCamera(new T.Vector2((ev.clientX-rect.left)/rect.width*2-1,-(ev.clientY-rect.top)/rect.height*2+1),cam);const hits=ray.intersectObjects(clickable,true);for(const h of hits){let o=h.object;while(o&&!o.userData.media&&!o.userData.action)o=o.parent;if(!o)continue;if(o.userData.action==='lamp'){window.Anthology.toggleLamp();return;}if(o.userData.action==='barlight'){switchBar();return;}if(o.userData.action==='log'){window.Anthology.openLog();return;}if(o.userData.action==='queue'){window.Anthology.openQueue(o.userData.queue);return;}if(o.userData.action==='stats'){window.Anthology.openStats();return;}if(o.userData.action==='travel'){focusTravel();return;}if(o.userData.action==='photo'){leaveHome();const p=pictures[o.userData.photo].position;goalPos=V(p.x,p.y,.15);goalLook=p.clone();setTimeout(()=>window.Anthology.openPhoto(o.userData.photo),motion?0:580);return;}window.Anthology.selectObject(o.userData.media,o.userData.entry);return;}});
 let hovered=null,hoverMaterials=[];
 const mediaHint=document.createElement('div');mediaHint.className='media-hint';mediaHint.hidden=true;room.append(mediaHint);
 const names={books:'Bookshelf',movies:'Film / TV',music:'CD collection',games:'Game library',art:'Art collection'};
@@ -994,7 +1061,7 @@ function applyHover(target){
     o.material=clone;hoverMaterials.push([o,original,clone]);
   });
   const data=target.userData,k=data.media,entry=collections[k]?.find(e=>e.id===data.entry);
-  mediaHint.textContent=(entry?.title||names[k]||(data.action==='photo'?'Wall memory':data.action==='log'?'Log an entry':data.action==='stats'?'Collection stats':data.action==='queue'?queueNotes[data.queue]?.label:data.action==='barlight'?(barOn?'Turn off':'Turn on'):(lightOn?'Turn off':'Turn on')))+'  ›';
+  mediaHint.textContent=(entry?.title||names[k]||(data.action==='travel'?'Travel map':data.action==='photo'?'Wall memory':data.action==='log'?'Log an entry':data.action==='stats'?'Collection stats':data.action==='queue'?queueNotes[data.queue]?.label:data.action==='barlight'?(barOn?'Turn off':'Turn on'):(lightOn?'Turn off':'Turn on')))+'  ›';
   mediaHint.hidden=false;renderer.domElement.style.cursor='pointer';
 }
 renderer.domElement.addEventListener('pointermove',ev=>{
@@ -1016,14 +1083,14 @@ toggle.onclick=()=>{
   document.body.classList.toggle('mode-32',renderMode==='32');
   renderer.domElement.classList.toggle('pixel',renderMode!=='smooth');
   toggle.textContent=renderMode==='16'?'▦ 16-bit on':renderMode==='32'?'▦ 32-bit on':'▦ Smooth 3D';
-  toggle.setAttribute('aria-pressed',String(renderMode!=='smooth'));refreshWallTextures();resize();window.Anthology.refreshPhoto?.();
+  toggle.setAttribute('aria-pressed',String(renderMode!=='smooth'));refreshWallTextures();drawTravelBoard(boardPins,true);resize();window.Anthology.refreshPhoto?.();
 };
 const clock=new T.Clock();
 renderer.setAnimationLoop(()=>{const dt=Math.min(.05,clock.getDelta()),t=motion?1:1-Math.exp(-dt*7);cam.position.lerp(goalPos,t);if(Math.abs(cam.fov-goalFov)>.01){cam.fov+=t*(goalFov-cam.fov);cam.updateProjectionMatrix();}look.lerp(goalLook,t);cam.up.lerp(goalUp,t).normalize();cam.lookAt(look);
   const now=!room.classList.contains('is-dark');if(now!==lightOn){lightOn=now;dogBounce.intensity=now?1.25:.18;taskLight.intensity=now?42:0;lampWash.intensity=now?11:0;glowing.color.set(now?'#ffd28a':'#453b2f');orangeShell.emissiveIntensity=now?.46:0;}
   if(selectedProp){propProgress=Math.min(1,propProgress+dt*1.65);let t=motion?1:propProgress*propProgress*(3-2*propProgress);selectedProp.position.lerpVectors(selectedProp.userData.start,selectedProp.userData.end,t);selectedProp.position.y+=Math.sin(t*Math.PI)*.48;if(bookOpen){bookOpen.left.rotation.z=(1-t)*1.35;bookOpen.right.rotation.z=-(1-t)*1.35;}}
-  animateSteam(clock.elapsedTime);animateCity(clock.elapsedTime);deskDog.update(clock.elapsedTime);renderer.render(scene,cam);alignMonitor();alignObject();
+  animateRackFlip(dt);animateSteam(clock.elapsedTime);animateCity(clock.elapsedTime);deskDog.update(clock.elapsedTime);renderer.render(scene,cam);alignMonitor();alignObject();
 });
-window.AnthologyRoom={render(data){old.render(data);drawEntries(data);if(activeScreen)updateScreens(activeScreen,collections[activeScreen]?.find(e=>e.id===screenSelections[activeScreen]?.entryId),collections[activeScreen]?.length||0);},screen(category,entry,count){old.screen(category,entry,count);updateScreens(category,entry,count);},queues:drawQueues,allLights:toggleAllLights,focus,focusNote,zoomMonitor,zoomObject,home:returnHome,clearSelection(){if(selectedProp){selectedProp.removeFromParent();selectedProp=null;bookOpen=null;}},select(category,entry){if((category==='books'||category==='music')&&entry)popProp(category,entry);}};
+window.AnthologyRoom={render(data){old.render(data);drawEntries(data);if(activeScreen)updateScreens(activeScreen,collections[activeScreen]?.find(e=>e.id===screenSelections[activeScreen]?.entryId),collections[activeScreen]?.length||0);},screen(category,entry,count){old.screen(category,entry,count);updateScreens(category,entry,count);},queues:drawQueues,travel:drawTravelBoard,focusTravel,allLights:toggleAllLights,focus,focusNote,zoomMonitor,zoomObject,home:returnHome,clearSelection(){if(selectedProp){selectedProp.removeFromParent();selectedProp=null;bookOpen=null;}},select(category,entry){if((category==='books'||category==='music')&&entry)popProp(category,entry);}};
 window.Anthology.refresh();
 }
