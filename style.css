@@ -218,7 +218,7 @@ background:repeating-radial-gradient(circle at center,#a0b0a54b 0 2px,transparen
 .queue-shortcuts{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
 .room-menu[open] .room-menu-panel button:nth-child(3){--x:-44px;--y:-77px}
 
-.photo-preview canvas{image-rendering:pixelated!important}
+body:not(.pixel-mode) .photo-preview canvas{image-rendering:auto}
 
 .mug-steam{opacity:0;animation:quiet-vapor 9.6s infinite ease-in-out;transform-origin:183px 721px}
 @keyframes quiet-vapor{0%,100%{opacity:0;transform:translateY(0)}12%{opacity:.35}33%{opacity:0;transform:translateY(-25px)}34%,99%{opacity:0}}

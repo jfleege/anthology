@@ -328,18 +328,19 @@
   $('roomStats').onclick=()=>window.Anthology.openStats();$('roomLog').onclick=()=>window.Anthology.openLog();$('roomPreview').onclick=()=>$('demoToggle').click();
   let photoIndex=0,photoToken=0;
   function openPhoto(i){
-    photoIndex=((i%3)+3)%3;
+    photoIndex=((i%2)+2)%2;
     renderPhoto();
     if(!$('photoDialog').open)$('photoDialog').showModal();
   }
   function renderPhoto(){
-    const art=window.AnthologyWallArt?.[photoIndex];if(!art)return;
     const target=$('photoPreview'),token=++photoToken;
-    const svg='<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 100 100" preserveAspectRatio="none">'+art+'</svg>';
-    const canvas=document.createElement('canvas');canvas.width=72;canvas.height=canvas.width*3/4;canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Illustrated personal memory '+(photoIndex+1));
-    const img=new Image();img.onload=()=>{const ctx=canvas.getContext('2d');window.AnthologyArtRasterize(ctx,img,canvas.width,canvas.height,'16');if(token===photoToken)target.replaceChildren(canvas);};img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
-    $('photoCount').textContent=(photoIndex+1)+' / 3';
+    const mode=document.body.classList.contains('mode-32')?'32':document.body.classList.contains('pixel-mode')?'16':'smooth';
+    const canvas=document.createElement('canvas');canvas.width=mode==='16'?64:mode==='32'?144:480;canvas.height=Math.round(canvas.width*3/4);canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Personal memory '+(photoIndex+1));
+    canvas.style.imageRendering=mode==='smooth'?'auto':'pixelated';
+    window.AnthologyMemoryImage(photoIndex,img=>{const ctx=canvas.getContext('2d');window.AnthologyArtRasterize(ctx,img,canvas.width,canvas.height,mode,window.AnthologyMemoryCrop(img,.75));if(token===photoToken)target.replaceChildren(canvas);},()=>{if(token===photoToken)target.replaceChildren(canvas);});
+    $('photoCount').textContent=(photoIndex+1)+' / 2';
   }
+  window.Anthology.refreshPhoto=()=>{if($('photoDialog').open)renderPhoto();};
   $('photoPrev').onclick=()=>openPhoto(photoIndex-1);$('photoNext').onclick=()=>openPhoto(photoIndex+1);
   $('photoDialog').addEventListener('close',()=>AnthologyRoom.home?.());
   $('entryDialog').addEventListener('close',()=>{if(!monitorMode&&!objectMode&&!$('collectionDialog').open)AnthologyRoom.home?.();});

@@ -100,7 +100,7 @@
     ${portraitPerson(46,82,.73,'#397758','#72513e','#d4a588','cap')}
     ${portraitPerson(68,80,.70,'#4f5649','#77766b','#c49176','beard')}
     ${portraitPerson(87,65,.73,'#233747','#4f3e32','#d3a68d','glasses')}`;
-  window.AnthologyWallArt=[beachMemory,cliffsMemory,friendsMemory];
+  window.AnthologyWallArt=[beachMemory,cliffsMemory,null];
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" aria-label="Anthology desk with bookshelves, CD tower, dual arm-mounted displays, DVD player, Xbox, and artwork">
     <defs>
       <linearGradient id="wall" x1="0" x2="1" y1=".25" y2="1"><stop stop-color="#ad795d"/><stop offset=".52" stop-color="#d1a383"/><stop offset="1" stop-color="#93644f"/></linearGradient>
@@ -135,7 +135,7 @@
       ${[[80,20,142,212,-5],[218,3,143,211,4],[359,10,139,210,-4],[497,8,137,137,3],[631,8,143,211,-4],[116,332,108,108,3]].map(([x,y,w,h,r],i)=>{const ref=window.AnthologyPosterRefs[[0,1,2,4,3,5][i]],ratio=ref.crop[3]/ref.crop[2],width=(h-6)/ratio+6;return `<g transform="translate(${x} ${y}) rotate(${r})" filter="url(#smallShadow)"><rect width="${width}" height="${h}" fill="#c7b39a"/><svg x="3" y="3" width="${width-6}" height="${h-6}" viewBox="${ref.crop.join(' ')}" preserveAspectRatio="xMidYMid meet"><image width="${ref.size[0]}" height="${ref.size[1]}" href="${ref.path}"/></svg></g>`;}).join('')}
       <rect x="777" y="24" width="97" height="129" fill="#9b9471" transform="rotate(4 777 24)"/>
     </g>
-    <g data-action="photo" data-photo="0" role="button" tabindex="0" aria-label="Open wall memory 1">${frame(1266,246,142,112,beachMemory)}</g><g data-action="photo" data-photo="1" role="button" tabindex="0" aria-label="Open wall memory 2">${frame(1430,273,124,103,cliffsMemory)}</g><g data-action="photo" data-photo="2" role="button" tabindex="0" aria-label="Open wall memory 3">${frame(1313,384,155,121,friendsMemory)}</g>
+    <g data-action="photo" data-photo="0" role="button" tabindex="0" aria-label="Open wall memory 1">${frame(1266,246,142,112,beachMemory)}</g><g data-action="photo" data-photo="1" role="button" tabindex="0" aria-label="Open wall memory 2">${frame(1430,273,124,103,cliffsMemory)}</g><g aria-label="Empty picture frame">${frame(1313,384,155,121,'<rect width="100" height="100" fill="#c2b19a"/>')}</g>
     <g id="wall-art"></g>
     <!-- Book shelves and physical curios -->
     ${obj('books','Bookshelf',shelf(82,247,638)+shelf(741,176,790)+`<g id="book-shelf"></g>`+tag(313,241,'BOOKSHELF'))}

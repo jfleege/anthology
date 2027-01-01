@@ -1,3 +1,6 @@
 __pycache__/
 *.pyc
 .DS_Store
+
+# Personal wall photos are local-only, never published automatically.
+assets/memories/

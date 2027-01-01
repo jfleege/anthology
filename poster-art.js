@@ -73,6 +73,23 @@
     {path:'assets/posters/late-registration.png',size:[253,251],crop:[10,16,229,229],gamma:.70},
     {path:'assets/posters/the-new-abnormal.png',size:[338,334],crop:[13,24,299,299],gamma:.96}
   ];
+  // The personal reference files stay local; the committed room can use the
+  // earlier original illustrations when no private photo has been supplied.
+  window.AnthologyMemoryRefs=['assets/memories/memory-1.jpg','assets/memories/memory-2.jpg',null];
+  window.AnthologyMemoryCrop=(image,ratio)=>{
+    const w=image.naturalWidth,h=image.naturalHeight;
+    if(h/w>ratio){const ch=w*ratio;return [0,(h-ch)/2,w,ch];}
+    const cw=h/ratio;return [(w-cw)/2,0,cw,h];
+  };
+  window.AnthologyMemoryImage=(index,onLoad,onBlank)=>{
+    const img=new Image(),ref=window.AnthologyMemoryRefs[index],art=window.AnthologyWallArt?.[index];
+    const fallback=()=>{
+      if(!art){onBlank?.();return;}
+      img.onerror=()=>onBlank?.();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 100 100" preserveAspectRatio="none">'+art+'</svg>');
+    };
+    img.onload=()=>onLoad(img);
+    if(ref){img.onerror=fallback;img.src=ref;}else fallback();
+  };
   window.AnthologyArtRasterize=(ctx,image,w,h,mode,crop=null,gamma=1)=>{
     ctx.imageSmoothingEnabled=mode==='smooth'||!!crop;
     if(crop){ctx.drawImage(image,...crop,0,0,w,h);}else ctx.drawImage(image,0,0,w,h);

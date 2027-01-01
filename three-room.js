@@ -73,8 +73,8 @@ const wallArtTextures=[];
 function paintWallTexture(record){
  if(!record.image.complete||!record.image.naturalWidth)return;
  const {material,image,ratio,type,crop,gamma}=record;
- const mode=type==='photo'?'16':renderMode;
- const w=type==='photo'?72:mode==='16'?(crop?64:48):mode==='32'?(crop?144:108):480;
+ const mode=renderMode;
+ const w=mode==='16'?(crop?64:48):mode==='32'?(crop?144:108):480;
  const h=Math.round(w*ratio);
  const map=texture(w,h,(ctx,W,H)=>window.AnthologyArtRasterize(ctx,image,W,H,mode,crop,gamma));
  if(mode==='smooth'){map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;}
@@ -84,7 +84,7 @@ function paintWallTexture(record){
 function registerWallTexture(material,source,ratio,type,crop=null,gamma=1){
  const image=new Image(),record={material,image,ratio,type,crop,gamma};wallArtTextures.push(record);image.onload=()=>paintWallTexture(record);image.src=crop?source:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(source);
 }
-function refreshWallTextures(){clearHover();wallArtTextures.filter(r=>r.type!=='photo').forEach(paintWallTexture);}
+function refreshWallTextures(){clearHover();wallArtTextures.forEach(paintWallTexture);}
 // Solid, overlapping poster placeholders, with paper edges and pin tape.
 const posters=group();
 [[-3.98,2.73,1.24,1.78,-.055,'#465b70'],[-3.25,3.19,1.10,1.61,-.085,'#2c251d'],[-2.22,3.31,.98,1.48,.065,'#9b664b'],[-1.18,3.25,1.21,1.41,-.05,'#b49d79'],[-.22,3.29,1.13,1.56,.06,'#51656d'],[-3.23,1.94,1.06,1.24,-.045,'#849279'],[-2.70,2.63,1.41,.82,-.037,'#9b9471'],[-1.83,2.65,.94,1.18,.06,'#744e42'],[-.83,2.58,1.06,.81,-.075,'#7a8672'],[.24,2.40,.79,1.22,.03,'#a47f58']].forEach(([x,y,w,h,r,c],i)=>{
@@ -344,11 +344,19 @@ cyl(controls,.024,.024,.010,0,.103,-.075,mat('#c3c7bc',.55));controllerSymbol('X
 for(const [x,label] of [[-.039,'▣'],[.039,'≡']]){cyl(controls,.011,.011,.008,x,.102,-.034,trim,16);controllerSymbol(label,'#242d2e',x,.108,-.034,.017);}
 box(controls,.038,.006,.018,0,.102,.016,controllerGrip);
 const rack=mark(group(scene,-2.03,deskY+.57,-1.15),'music');box(rack,.59,1.14,.055,0,0,-.223,dark);box(rack,.045,1.14,.48,-.285,0,0,dark);box(rack,.045,1.14,.48,.285,0,0,dark);box(rack,.59,.075,.48,0,.558,0,dark);box(rack,.62,.07,.50,0,-.585,0,dark);for(let i=0;i<16;i++)box(rack,.54,.014,.41,0,-.50+i*.064,.03,metal);box(rack,.055,1.04,.064,-.27,0,.24,metal);box(rack,.055,1.04,.064,.27,0,.24,metal);frontLabel(rack,.26,.046,0,.527,.264,'COMPACT DISC','#323432');
-// Frames from the vector interpretations, not the original photos.
-const photoArt=window.AnthologyWallArt||[];
-function picture(x,y,w,h,art){const g=group(scene,x,y,-2.003);box(g,w+.065,h+.065,.052,0,0,0,mat('#382a24'));box(g,w+.015,h+.015,.012,0,0,.035,paper);const m=new T.MeshBasicMaterial({color:'#d3c6a6'});plane(g,w-.065,h-.065,0,0,.044,m);if(art){const svg='<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 100 100" preserveAspectRatio="none">'+art+'</svg>';registerWallTexture(m,svg,.75,'photo');}return g;}
-const pictures=[picture(2.70,2.69,.63,.46,photoArt[0]),picture(3.43,2.45,.56,.42,photoArt[1]),picture(2.89,2.03,.72,.52,photoArt[2])];
-pictures.forEach((p,i)=>{p.userData.action='photo';p.userData.photo=i;clickable.push(p);});
+// Personal frames use the same texture-resolution pipeline as the posters.
+// The lower frame is deliberately blank for Jackson's next photo.
+function picture(x,y,w,h,index){
+ const g=group(scene,x,y,-2.003);box(g,w+.065,h+.065,.052,0,0,0,mat('#382a24'));box(g,w+.015,h+.015,.012,0,0,.035,paper);
+ const m=new T.MeshBasicMaterial({color:'#c2b19a'});plane(g,w-.065,h-.065,0,0,.044,m);
+ if(index<2){
+   const ratio=(h-.065)/(w-.065);
+   window.AnthologyMemoryImage(index,image=>{const record={material:m,image,ratio,type:'photo',crop:window.AnthologyMemoryCrop(image,ratio),gamma:1};wallArtTextures.push(record);paintWallTexture(record);});
+   g.userData.action='photo';g.userData.photo=index;clickable.push(g);
+ }
+ return g;
+}
+const pictures=[picture(2.70,2.69,.63,.46,0),picture(3.43,2.45,.56,.42,1),picture(2.89,2.03,.72,.52,2)];
 for(const k of Object.keys(mediaMeshes))contents[k]=group();
 function discard(g){for(const m of [...g.children]){g.remove(m);m.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material?.userData?.owned){o.material.map?.dispose();o.material.dispose();}});}for(let i=clickable.length-1;i>=0;i--)if(clickable[i].userData.entry&&clickable[i].userData.media===g.userData.category)clickable.splice(i,1);}
 const palette=['#4f6356','#ac7247','#344a60','#ae914f','#893f35','#60776c'];
