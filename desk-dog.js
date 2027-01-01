@@ -4,7 +4,7 @@ import * as T from './vendor/three.module.min.js';
 const V=(x,y,z)=>new T.Vector3(x,y,z);
 const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
 export function createDeskDog(scene,reducedMotion=false){
- const root=new T.Group();root.position.set(1.86,.082,-.34);root.rotation.y=-1.46;root.scale.setScalar(.91);scene.add(root);
+ const root=new T.Group();root.position.set(1.91,.135,-.19);root.rotation.y=-1.46;root.scale.setScalar(.91);scene.add(root);
  const mat=(color,roughness=.94)=>new T.MeshStandardMaterial({color,roughness});
  // Directional strands break up the smooth base meshes, including in pixel modes.
  const hairCanvas=document.createElement('canvas');hairCanvas.width=256;hairCanvas.height=256;
@@ -21,14 +21,33 @@ export function createDeskDog(scene,reducedMotion=false){
  const blob=(parent,m,x,y,z,sx,sy,sz)=>{
    const a=new T.Mesh(new T.SphereGeometry(1,20,14),m);a.position.set(x,y,z);a.scale.set(sx,sy,sz);a.castShadow=true;a.receiveShadow=true;parent.add(a);return a;
  };
- // A low, faded olive fabric bed, away from the chair's path.
- const bed=g(scene,1.98,.026,-.25);bed.rotation.y=-.08;
- const bedOuter=mat('#776f57'),bedInner=mat('#65614d'),bedSeam=mat('#94866b');
- const cushion=blob(bed,bedInner,0,.027,0,.62,.065,.42);
- const base=blob(bed,bedOuter,0,.040,0,.66,.059,.46);
- base.position.y=.014;cushion.position.y=.060;
- const edge=new T.Mesh(new T.TorusGeometry(.5,.048,12,64),bedOuter);edge.rotation.x=-Math.PI/2;edge.scale.set(1.23,.81,1);edge.position.y=.071;edge.castShadow=true;edge.receiveShadow=true;bed.add(edge);
- const seam=new T.Mesh(new T.TorusGeometry(.5,.005,6,64),bedSeam);seam.rotation.x=-Math.PI/2;seam.scale.set(1.30,.87,1);seam.position.y=.083;bed.add(seam);
+ // A softly squared, fabric-covered bolster bed with a recessed cushion.
+ const bed=g(scene,1.98,.026,-.20);bed.rotation.y=-.08;
+ const plushCanvas=document.createElement('canvas');plushCanvas.width=128;plushCanvas.height=128;
+ const pc=plushCanvas.getContext('2d');pc.fillStyle='#ddd8cf';pc.fillRect(0,0,128,128);
+ for(let i=0;i<2700;i++){const x=hairRand()*128,y=hairRand()*128;pc.fillStyle=i%3?'#99928736':'#fffaf07c';pc.fillRect(x,y,1+hairRand()*2,1+hairRand()*2);}
+ const plush=new T.CanvasTexture(plushCanvas);plush.colorSpace=T.SRGBColorSpace;plush.wrapS=plush.wrapT=T.RepeatWrapping;plush.repeat.set(3,3);
+ const bedOuter=mat('#e1d7c7'),bedInner=mat('#f0e6d4'),bedSeam=mat('#c2b7a5');
+ for(const m of [bedOuter,bedInner]){m.map=plush;m.bumpMap=plush;m.bumpScale=.012;}
+ function pillow(m,x,y,z,sx,sy,sz,round=.48){
+   const geo=new T.SphereGeometry(1,32,20),p=geo.attributes.position;
+   const pow=(v,e)=>Math.sign(v)*Math.pow(Math.abs(v),e);
+   for(let i=0;i<p.count;i++){const a=p.getX(i),b=p.getY(i),c=p.getZ(i);const wrinkle=1+.019*Math.sin(a*21+c*9)*Math.sin(b*11-c*14)+.009*Math.cos(c*31+a*13);p.setXYZ(i,pow(a,round)*wrinkle,pow(b,.66)*wrinkle,pow(c,round)*wrinkle);}
+   geo.computeVertexNormals();const mesh=new T.Mesh(geo,m);mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);mesh.castShadow=true;mesh.receiveShadow=true;bed.add(mesh);return mesh;
+ }
+ pillow(bedOuter,0,.074,0,.665,.085,.45,.32);
+ pillow(bedInner,0,.137,.012,.53,.063,.34,.42);
+ // Thick continuous front pillow and puffy raised outer edges, like the reference.
+ pillow(bedOuter,0,.148,-.344,.64,.117,.125,.40);
+ pillow(bedOuter,-.552,.140,-.018,.117,.106,.38,.42);
+ pillow(bedOuter,.552,.140,-.018,.117,.106,.38,.42);
+ pillow(bedOuter,0,.117,.346,.64,.108,.125,.39);
+ // A tiny fabric tag on the front seam.
+ const tagMat=mat('#9b958a');const tag=new T.Mesh(new T.BoxGeometry(.046,.041,.003),tagMat);tag.position.set(.035,.083,.468);bed.add(tag);
+ // Fine stitched edge piping across the top of the front cushion.
+ const seamPoints=[];
+ for(let i=0;i<=64;i++){const a=i/64*Math.PI*2;const pow=v=>Math.sign(v)*Math.pow(Math.abs(v),.40);seamPoints.push(V(.63*pow(Math.cos(a)),.066,.427*pow(Math.sin(a))));}
+ const seam=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(seamPoints,true),64,.006,5,true),bedSeam);bed.add(seam);
  // Short irregular tapered fur clumps, shaped along the growth direction.
  let seed=27;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
  function coat(parent,center,radii,count,palette,flow,length,filter=()=>true){
@@ -111,41 +130,48 @@ export function createDeskDog(scene,reducedMotion=false){
  const segments=13;
  for(let i=0;i<segments;i++){const t=i/(segments-1),p=tailCurve.getPoint(t),r=.066+.030*Math.sin(Math.PI*t)-.035*t;blob(tail,i%3?fur:darkFur,p.x,p.y,p.z,r,r*.78,r*1.15);if(i%2===0)coat(tail,p.toArray(),[r*.89,r*.70,r],35,[fur,coal,darkFur,gray],[.1,-.2,.65],.052);}
  function update(t){
-   // Nearly three minutes of sleep, a short greeting, then a little
-   // nest-making circle and a gradual tuck-down into the cushion.
-   const phase=reducedMotion?0:t%192;
-   const awake=smooth((phase-165)/2.5)*(1-smooth((phase-178)/1.0));
-   const turn=smooth((phase-178)/1.25)*(1-smooth((phase-185)/1.2));
-   const lap=smooth((phase-179.25)/5.75);
-   const alert=smooth((phase-163.5)/1.5)*(1-smooth((phase-188)/1.3));
-   const settleSmile=smooth((phase-185.8)/.8)*(1-smooth((phase-187.8)/1.1));
-   const standing=turn,up=Math.max(awake,standing);
+   // Long nap, step out of the bed, look up at the viewer, step back in,
+   // circle once, and rest the muzzle against the front bolster.
+   const phase=reducedMotion?0:t%196;
+   const leave=smooth((phase-165)/4);
+   const returnBed=smooth((phase-178)/4);
+   const outside=leave*(1-returnBed);
+   const greet=smooth((phase-169)/1.4)*(1-smooth((phase-177)/1.2));
+   const walkOut=smooth((phase-164.5)/1)*(1-smooth((phase-168.4)/1));
+   const walkBack=smooth((phase-177.5)/1)*(1-smooth((phase-181.5)/1));
+   const turn=smooth((phase-182)/.9)*(1-smooth((phase-189)/1.3));
+   const lap=smooth((phase-183)/6);
+   const alert=smooth((phase-163.5)/1.5)*(1-smooth((phase-192)/1.5));
+   const settleSmile=smooth((phase-189.6)/.6)*(1-smooth((phase-191.5)/1.3));
+   const standing=Math.max(walkOut,walkBack,turn),up=Math.max(greet,standing);
    const breath=reducedMotion?0:Math.sin(t*1.75)*.014;
-   const angle=lap*Math.PI*2;
-   // Follow a compact circle in the bed's footprint, with short steps.
+   const angle=lap*Math.PI*2,move=phase>=182&&phase<=190.3;
    const circleX=-.14*Math.sin(angle),circleZ=.12*(1-Math.cos(angle));
-   const move=phase>=178&&phase<=186.2;
-   root.rotation.y=-1.46+awake*.98+(move?angle:0);
-   root.position.x=1.86+(move?circleX:0);
-   root.position.z=-.34+awake*.34+(move?circleZ:0);
-   const walk=move?standing*Math.sin((phase-179.25)*8.5):0;
-   torso.position.set(0,.184+awake*.105+standing*.07+breath+Math.abs(walk)*.012,-.075-awake*.065);
-   torso.rotation.x=-awake*.66+standing*.04;
+   // Turn into the direction of the walk back, then align with his bed.
+   const backTurn=smooth((phase-177.6)/1.2)*(1-smooth((phase-181)/1));
+   root.rotation.y=-1.38+Math.max(outside,walkOut)*.90+backTurn*Math.PI+(move?angle:0);
+   root.position.x=1.91-outside*.26+(move?circleX:0);
+   root.position.z=-.19+outside*.69+(move?circleZ:0);
+   root.position.y=.135*(1-outside)+.025*outside;
+   const walk=standing*Math.sin((phase-165)*8.5);
+   torso.position.set(0,.184+greet*.105+standing*.07+breath+Math.abs(walk)*.012,-.075-greet*.065);
+   torso.rotation.x=-greet*.66+standing*.04;
    torso.scale.set(1+breath*.32,1+breath,1+breath*.50);
-   head.position.set(0,.135+awake*.337+standing*.20+alert*.036+settleSmile*.05,.255-awake*.19);
-   head.rotation.x=.23*(1-alert)-.10*awake+standing*.18;
-   head.rotation.y=.68*(1-up)+awake*(.05+.10*Math.sin(t*.8))+settleSmile*.30;
-   head.rotation.z=awake*.06*Math.sin(t*.73)+walk*.04;
+   // Resting head and tucked paws lie on the bed's front cushion.
+   head.position.set(.045*(1-up),.168+greet*.304+standing*.20+alert*.036+settleSmile*.05,.255-greet*.19);
+   head.rotation.x=.14*(1-alert)-.10*greet+standing*.18;
+   head.rotation.y=.80*(1-up)+greet*(.05+.10*Math.sin(t*.8))+settleSmile*.24;
+   head.rotation.z=-.07*(1-up)+greet*.06*Math.sin(t*.73)+walk*.04;
    const blink=(alert>.6&&Math.sin(t*1.8)>.985);
    eyes.forEach(o=>{o.visible=alert>.57&&!blink;});
    lids.forEach(o=>{o.visible=alert<=.57||blink;});
-   jaw.visible=awake>.68||settleSmile>.65;pink.scale.y=.036*(1+.12*Math.sin(t*5));
+   jaw.visible=greet>.68||settleSmile>.65;pink.scale.y=.036*(1+.12*Math.sin(t*5));
    legs.forEach((l,i)=>{
      const stride=walk*(i?1:-1);
-     l.position.y=.07+up*.117+Math.max(0,stride)*.038;
-     l.position.z=.20-awake*.18+stride*.033;l.rotation.x=-1.42*(1-up)+stride*.25;
+     l.position.y=.075+up*.112+Math.max(0,stride)*.038;
+     l.position.z=.17-greet*.15+stride*.033;l.rotation.x=-1.46*(1-up)+stride*.25;
    });
-   haunches.forEach((h,i)=>{h.position.y=.11+standing*.065;h.position.z=-.29;});
+   haunches.forEach(h=>{h.position.y=.11+standing*.065;h.position.z=-.29;});
    hindLegs.forEach((h,i)=>{h.visible=standing>.07;const stride=walk*(i?-1:1);h.position.y=.16+standing*.018+Math.max(0,stride)*.034;h.rotation.x=stride*.28;});
    tail.rotation.y=up*.10*Math.sin(t*4.6);tail.rotation.z=up*.06*Math.sin(t*4.6);
  }
