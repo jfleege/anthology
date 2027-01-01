@@ -2,25 +2,66 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport"
-        content="width=device-width, initial-scale=1">
-  <title>Anthology</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#011525">
+  <title>Anthology · My media room</title>
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
   <link rel="stylesheet" href="style.css">
+  <script src="poster-art.js" defer></script>
+  <script src="room.js" defer></script>
   <script src="script.js" defer></script>
+  <script type="module" src="three-room.js"></script>
 </head>
 <body>
-  <main class="desk">
-    <button class="hotspot books"
-            data-media="books">Books</button>
-    <button class="hotspot movies"
-            data-media="movies">Movies</button>
-    <button class="hotspot games"
-            data-media="games">Games</button>
-    <button class="hotspot music"
-            data-media="music">Music</button>
-
-        <div id="bookshelf" class="bookshelf"></div>
+  <header class="topbar">
+    <a class="wordmark" href="./" aria-label="Anthology home"><span class="mark">a<span></span></span><span>anthology<span class="dot">.</span></span></a>
+    <div class="edition"><span class="live-dot"></span> THE PERSONAL COLLECTION <span class="edition-divider">/</span> <span id="currentYear"></span></div>
+    <div class="top-actions">
+      <button class="quiet" id="demoToggle" aria-pressed="false">Filled room preview</button>
+      <button class="primary" id="newEntry">＋ Log something</button>
+    </div>
+  </header>
+  <main>
+    <section class="intro">
+      <div><p class="eyebrow">MY LITTLE CORNER OF THE WORLD</p><h1>The room<span class="dot">.</span></h1><p>Every story, every record, every world. A place for the things I've loved.</p></div>
+      <div class="collection-summary"><label for="yearFilter">Browse year</label><select id="yearFilter"><option value="all">All time</option></select><span id="totalCount">0 logged</span></div>
+    </section>
+    <section class="scene-shell" aria-label="Interactive media room">
+      <div id="room" class="room"></div><section id="objectInterface" class="object-interface" aria-label="Opened media" hidden></section><section id="monitorInterface" class="monitor-interface" aria-label="Monitor collection" hidden></section>
+      <div class="scene-caption"><div class="room-tools"><button id="roomStats" class="desk-shortcut" aria-label="View collection stats">Stats</button><button id="roomLog" class="desk-shortcut" aria-label="Log an entry from notepad">＋ Log</button><button id="roomPreview" aria-label="Toggle filled room preview">Preview</button><button id="packedPreview" aria-label="Toggle exaggerated packed-room preview">Max preview</button><button id="roomSettings" aria-label="Collection settings">⚙</button><span id="roomState" hidden>COLLECTION</span></div><div class="scene-actions"><details id="roomMenu" class="room-menu"><summary aria-label="Room lighting and render options" title="Room options">☀</summary><div id="roomMenuPanel" class="room-menu-panel"><button id="lampToggle" aria-pressed="true">☀ Lights on</button><button id="resetScreen">◉ Screen off</button></div></details></div></div>
+    </section>
+    <dialog id="statsDialog" aria-labelledby="statsTitle"><div class="dialog-head"><h2 id="statsTitle">My collection</h2><form method="dialog"><button class="icon-button" aria-label="Close stats">×</button></form></div><nav class="media-nav" aria-label="Collections" id="mediaNav"></nav></dialog>
+    <footer><span>ANTHOLOGY / A PERSONAL ARCHIVE</span><span id="saveStatus" role="status">Loading collection…</span><div><button id="importButton">Import JSON</button><button id="exportButton">Export collection</button><input type="file" id="importFile" accept=".json,application/json" hidden></div></footer>
   </main>
-  
+  <dialog id="queueDialog" aria-labelledby="queueTitle"><div class="dialog-head"><h2 id="queueTitle">To watch</h2><form method="dialog"><button class="icon-button" aria-label="Close list">×</button></form></div><div class="queue-body"><form id="queueForm"><label for="queueInput">Add something for later</label><div><input id="queueInput" maxlength="160" required placeholder="Title"><button type="submit" class="primary">＋ Add</button></div></form><ul id="queueItems"></ul><p id="queueMessage" role="status">Saved in this browser, included in collection export.</p></div></dialog>
+  <dialog id="photoDialog" aria-labelledby="photoTitle">
+    <div class="dialog-head"><h2 id="photoTitle">Wall memories</h2><form method="dialog"><button class="icon-button" aria-label="Close memory">×</button></form></div>
+    <div class="photo-preview" id="photoPreview"></div>
+    <div class="dialog-footer"><button class="quiet" id="photoPrev">‹ Previous</button><span id="photoCount"></span><button class="quiet" id="photoNext">Next ›</button></div>
+  </dialog>
+  <dialog id="settingsDialog" aria-labelledby="settingsTitle">
+    <div class="dialog-head"><h2 id="settingsTitle">Collection settings</h2><form method="dialog"><button class="icon-button" aria-label="Close settings">×</button></form></div>
+    <div class="settings-body"><div id="yearMount"></div><div id="backupMount"></div><div id="queueShortcuts" class="queue-shortcuts"></div><p id="settingsStatus"></p></div>
+  </dialog>
+  <dialog id="collectionDialog" aria-labelledby="collectionTitle">
+    <div class="dialog-head"><div><p class="eyebrow" id="collectionEyebrow">THE COLLECTION</p><h2 id="collectionTitle"></h2></div><form method="dialog"><button aria-label="Close collection" class="icon-button">×</button></form></div>
+    <div id="collectionBody"></div>
+    <div class="dialog-footer"><span id="collectionCount"></span><button class="primary" id="addCategory">＋ Log an entry</button></div>
+  </dialog>
+  <dialog id="entryDialog" aria-labelledby="entryTitle">
+    <div class="dialog-head"><div><p class="eyebrow">A NEW MEMORY</p><h2 id="entryTitle">Log an entry</h2></div><form method="dialog"><button class="icon-button" aria-label="Close form">×</button></form></div>
+    <form id="entryForm" class="entry-form">
+      <label>Collection<select id="entryCategory" name="category" required><option value="books">Books</option><option value="movies">Film &amp; TV</option><option value="music">Music</option><option value="games">Games</option></select></label>
+      <label>Title<input name="title" required maxlength="160" placeholder="What did you discover?"></label>
+      <label><span id="creatorLabel">Author / creator</span><input name="creator" maxlength="160" placeholder="Optional"></label>
+      <div class="field-row"><label>Release year<input name="year" type="number" min="1" max="2100" placeholder="2027"></label><label>Date logged<input name="date" type="date" required></label></div>
+      <fieldset><legend>Rating</legend><div class="rating-input" id="ratingInput"></div><input type="hidden" name="rating" value=""></fieldset>
+      <label>Cover image URL or local asset path<input name="cover" placeholder="assets/covers/title.jpg" maxlength="1000"></label>
+      <label>Spine / case color<input name="color" type="color" value="#17616d"></label>
+      <label>Notes<textarea name="notes" rows="4" maxlength="4000" placeholder="What stuck with you?"></textarea></label>
+      <p id="formMessage" class="form-message" role="status"></p>
+      <div class="form-actions"><button type="button" class="quiet" id="cancelEntry">Cancel</button><button type="submit" class="primary">Save to collection</button></div>
+    </form>
+  </dialog>
 </body>
 </html>
