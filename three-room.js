@@ -97,7 +97,7 @@ vine([V(0,.25,0),V(.10,.49,.10),V(.23,.35,.27),V(.31,.04,.33),V(.32,-.50,.27),V(
 vine([V(0,.25,0),V(.05,.52,-.03),V(.18,.60,.01),V(.30,.33,.13),V(.38,.11,.27),V(.49,-.29,.32)],2);
 vine([V(0,.25,0),V(-.12,.48,-.04),V(-.28,.52,.03),V(-.39,.25,.13)],3);
 for(let i=0;i<9;i++){const a=i*2.4,end=V(Math.cos(a)*(.14+(i%3)*.08),.34+(i%4)*.07,Math.sin(a)*.16);bar(plant,V(0,.26,0),end,.008,green);leaf(plant,end,V(Math.cos(a)*.62,.54,Math.sin(a)*.38),.85+(i%3)*.10,i);}
-const mug=group(scene,-2.18,deskY,-.02);let profile=[V(.15,0,0),V(.17,0,0),V(.18,.29,0),V(.17,.30,0),V(.153,.29,0),V(.146,.035,0),V(0,.035,0)];mesh(mug,new T.LatheGeometry(profile.map(v=>new T.Vector2(v.x,v.y)),24),cream,0,0,0);cyl(mug,.146,.146,.01,0,.245,0,mat('#38241d'));const handle=mesh(mug,new T.TorusGeometry(.105,.029,8,20),cream,-.18,.15,0);cyl(mug,.225,.225,.022,0,.011,0,warm);
+const mug=group(scene,-2.55,deskY,-.02);let profile=[V(.15,0,0),V(.17,0,0),V(.18,.29,0),V(.17,.30,0),V(.153,.29,0),V(.146,.035,0),V(0,.035,0)];mesh(mug,new T.LatheGeometry(profile.map(v=>new T.Vector2(v.x,v.y)),24),cream,0,0,0);cyl(mug,.146,.146,.01,0,.245,0,mat('#38241d'));const handle=mesh(mug,new T.TorusGeometry(.105,.029,8,20),cream,-.18,.15,0);cyl(mug,.225,.225,.022,0,.011,0,warm);
 const matTex=texture(512,256,(c,w,h)=>{c.fillStyle='#235b53';c.fillRect(0,0,w,h);c.strokeStyle='#a6b5a566';for(let x=0;x<w;x+=22){c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke();}for(let y=0;y<h;y+=22){c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke();}c.strokeStyle='#e3cc9866';c.strokeRect(8,8,w-16,h-16);});
 box(scene,2.82,.015,1.00,-.10,deskY+.008,-.18,mat('#ffffff',.92,0,{map:matTex}));
 // Compact 75% ANSI board: function row, staggered alphanumeric rows,
@@ -145,6 +145,31 @@ function paintStats(data){
   c.font='bold 38px Georgia';c.fillText(Object.values(data).reduce((n,a)=>n+a.length,0)+' logged',30,474);
  });statsMaterial.needsUpdate=true;
 }
+// Four real sticky-note lists, resting at slightly different angles outside the working mat.
+const queueNotes={};
+[
+ ['movies','To watch','#dca571',-2.65,-.58,-.18],
+ ['music','To listen','#9ab87b',-2.18,.15,.16],
+ ['books','To read','#e0c760',-1.78,.10,-.12],
+ ['games','To play','#8eafcf',1.78,-.45,.23]
+].forEach(([key,label,color,x,z,angle])=>{
+ const g=group(scene,x,deskY+.012,z);g.rotation.y=angle;g.userData.action='queue';g.userData.queue=key;clickable.push(g);
+ box(g,.27,.012,.26,0,0,0,mat(color));const m=new T.MeshStandardMaterial({color:'#d0d0d0',roughness:1});const p=plane(g,.268,.258,0,.007,0,m);p.rotation.x=-Math.PI/2;
+ queueNotes[key]={g,m,label,color};
+});
+function drawQueues(data){
+ for(const [key,n] of Object.entries(queueNotes)){n.m.map?.dispose();const entries=data[key]||[];n.m.map=texture(384,368,(c,w,h)=>{
+ c.fillStyle=n.color;c.fillRect(0,0,w,h);c.fillStyle='#523c2c22';c.fillRect(0,0,w,25);c.fillStyle='#493b2b';c.font='bold 47px Georgia';c.fillText(n.label,20,85);c.font='32px Georgia';
+ for(let i=0;i<3;i++){const y=143+i*66;c.strokeStyle='#534329';c.strokeRect(23,y-23,21,21);c.fillStyle='#493b2b';c.fillText(entries[i]?.title.slice(0,18)||'____________',57,y);}
+ c.font='bold 29px Georgia';c.fillText(entries.length+' planned',20,343);
+ });n.m.needsUpdate=true;}
+}
+// A few loose receipts, a capped pen and a folded scrap for a worked-in desk.
+const receipts=group(scene,-2.30,deskY+.009,-.37);receipts.rotation.y=-.43;
+box(receipts,.16,.004,.26,0,0,0,mat('#d5ccb4'));box(receipts,.12,.004,.19,.085,.004,.02,mat('#e1cda5'));
+for(let i=0;i<7;i++)box(receipts,.081,.001,.003,.08,.007,-.052+i*.018,mat('#a99778'));
+const pen=group(scene,-1.70,deskY+.023,-.35);pen.rotation.y=.52;const penBody=cyl(pen,.012,.012,.28,0,0,0,mat('#52665c'),12);penBody.rotation.z=Math.PI/2;const penCap=cyl(pen,.015,.015,.09,.105,0,0,metal,12);penCap.rotation.z=Math.PI/2;
+const scrap=group(scene,1.54,deskY+.013,-.88);scrap.rotation.y=-.28;box(scrap,.16,.013,.13,0,0,0,mat('#bcb09b'));box(scrap,.07,.008,.075,.055,.01,.025,mat('#cfc2aa'));
 // Single clamp and genuinely articulated monitor arms.
 box(scene,.32,.055,.24,.94,deskY+.03,-1.63,dark);bar(scene,V(.94,deskY+.06,-1.63),V(.94,2.20,-1.63),.045,metal);
 const joint=(a,b,c)=>{bar(scene,a,b,.048,dark);bar(scene,b,c,.048,dark);sphere(scene,.067,...b.toArray(),metal);};
@@ -176,22 +201,30 @@ const biasGlow=new T.MeshBasicMaterial({map:biasTex,transparent:true,depthWrite:
 const wallHalo=plane(scene,3.05,1.84,-.18,2.30,-2.055,biasGlow);wallHalo.renderOrder=1;
 let barOn=true;
 function switchBar(){barOn=!barOn;barDown.intensity=barOn?25:0;barRear.intensity=barOn?10.5:0;barEmit.color.set(barOn?'#ffc07c':'#242d2e');barBackEmit.color.set(barOn?'#f49a48':'#34302d');wallHalo.visible=barOn;const b=document.getElementById('barToggle');if(b){b.textContent=barOn?'▰ Bar on':'▰ Bar off';b.setAttribute('aria-pressed',String(barOn));}}
+let allLightOn=true;
+function toggleAllLights(){
+ const any=barOn||!room.classList.contains('is-dark')||allLightOn;const next=!any;
+ if(next!==!room.classList.contains('is-dark'))window.Anthology.toggleLamp();
+ if(barOn!==next)switchBar();
+ allLightOn=next;warmBias.intensity=next?3.5:0;underShelf.intensity=next?3.8:0;rightWash.intensity=next?9:0;rightFill.intensity=next?5:0;ambient.intensity=next?.78:.28;mainLight.intensity=next?.47:.13;bounce.intensity=next?5:1.2;
+ const b=document.getElementById('lampToggle');b.textContent=next?'☀ Lights on':'☾ Lights off';b.setAttribute('aria-pressed',String(next));
+}
 const deck=mark(group(scene,-.25,deskY+.105,-1.12),'movies');box(deck,1.88,.21,.53,0,0,0,dark);box(deck,1.85,.17,.016,0,0,.273,black);box(deck,.76,.067,.019,-.44,.022,.284,metal);box(deck,.75,.065,.019,.47,.022,.284,dark);frontLabel(deck,.56,.055,.47,.023,.296,'DVD VIDEO','#141d20','');frontLabel(deck,.53,.043,-.44,-.057,.296,'00:00','#26392f','');for(let i=0;i<4;i++)box(deck,.063,.026,.025,.42+i*.105,-.057,.291,metal);
 const xbox=mark(group(scene,2.42,deskY+.45,-1.01),'games');box(xbox,.43,.90,.43,0,0,0,charcoal);for(let i=0;i<6;i++)for(let j=0;j<6;j++)cyl(xbox,.014,.014,.006,-.16+i*.063,.453,-.16+j*.062,black,8);box(xbox,.023,.37,.012,-.15,-.15,.223,black);sphere(xbox,.037,-.134,.34,.226,new T.MeshBasicMaterial({color:'#91b990'}),1,1,.2);
 // Bevelled, recognisable Xbox-style wireless controller. Its face stays
 // detailed from above as well as from the chair.
-const controller=mark(group(scene,2.67,deskY+.020,-.34),'games');controller.rotation.y=-.20;
-const controllerShell=mat('#3c4142',.56,.08),controllerGrip=mat('#272d2e',.82),rubber=mat('#171d20',.86),trim=mat('#68716c',.62,.18);
+const controller=mark(group(scene,2.67,deskY+.020,-.34),'games');controller.rotation.y=.28;
+const controllerShell=mat('#252d33',.55,.06),controllerGrip=mat('#182026',.84),rubber=mat('#171d20',.86),trim=mat('#68716c',.62,.18);
 const outline=new T.Shape();
 outline.moveTo(-.22,.105);outline.bezierCurveTo(-.17,.155,-.08,.137,0,.116);outline.bezierCurveTo(.08,.137,.17,.155,.22,.105);
-outline.bezierCurveTo(.26,.077,.27,.012,.279,-.047);outline.bezierCurveTo(.29,-.109,.31,-.188,.267,-.213);outline.bezierCurveTo(.23,-.242,.192,-.208,.166,-.16);outline.lineTo(.105,-.084);
-outline.bezierCurveTo(.080,-.066,-.080,-.066,-.105,-.084);outline.lineTo(-.166,-.16);outline.bezierCurveTo(-.192,-.208,-.23,-.242,-.267,-.213);outline.bezierCurveTo(-.31,-.188,-.29,-.109,-.279,-.047);outline.bezierCurveTo(-.27,.012,-.26,.077,-.22,.105);
+outline.bezierCurveTo(.26,.077,.27,.012,.279,-.047);outline.bezierCurveTo(.29,-.13,.292,-.24,.249,-.264);outline.bezierCurveTo(.206,-.28,.183,-.226,.158,-.167);outline.lineTo(.105,-.084);
+outline.bezierCurveTo(.080,-.066,-.080,-.066,-.105,-.084);outline.lineTo(-.166,-.16);outline.bezierCurveTo(-.183,-.226,-.206,-.28,-.249,-.264);outline.bezierCurveTo(-.292,-.24,-.29,-.13,-.279,-.047);outline.bezierCurveTo(-.27,.012,-.26,.077,-.22,.105);
 const controllerGeometry=new T.ExtrudeGeometry(outline,{depth:.056,bevelEnabled:true,bevelThickness:.031,bevelSize:.028,bevelSegments:6,curveSegments:24});
 const shellPositions=controllerGeometry.attributes.position;
 for(let i=0;i<shellPositions.count;i++){const x=shellPositions.getX(i),y=shellPositions.getY(i),z=shellPositions.getZ(i);if(z>.048){const crown=Math.max(0,1-(x/.33)**2-(y/.26)**2);shellPositions.setZ(i,z+.019*crown*Math.min(1,(z-.048)/.039));}}
 controllerGeometry.computeVertexNormals();const body=mesh(controller,controllerGeometry,controllerShell,0,.040,0);body.rotation.x=-Math.PI/2;
 for(const sign of [-1,1]){
- const grip=sphere(controller,.097,sign*.213,.061,.121,controllerGrip,.84,.77,1.31);grip.rotation.y=sign*.24;
+ const grip=sphere(controller,.097,sign*.208,.061,.145,controllerGrip,.78,.77,1.48);grip.rotation.y=sign*.24;
  const bumper=box(controller,.154,.035,.052,sign*.139,.093,-.124,controllerGrip);bumper.rotation.y=sign*.095;
  const trigger=box(controller,.115,.043,.076,sign*.155,.047,-.151,trim);trigger.rotation.x=.15;trigger.rotation.y=sign*.12;
 }
@@ -328,7 +361,7 @@ function alignObject(){
 }
 const targets={books:[V(-1.63,2.48,1.75),V(-1.70,2.40,-1.72)],music:[V(-2.0,1.65,1.12),V(-2.03,1.48,-1.10)],movies:[V(.75,1.98,2.05),V(.63,1.89,-1.16)],games:[V(.04,2.10,2.08),V(-.20,1.90,-1.18)],art:[V(-1.94,2.90,1.45),V(-1.94,2.90,-2.0)]};
 function focusNote(kind,action){
- clearTimeout(focusTimer);clearTimeout(focusFollow);const item=kind==='stats'?statsNote:notebook;const p=item.position;
+ clearTimeout(focusTimer);clearTimeout(focusFollow);const item=kind==='stats'?statsNote:queueNotes[kind]?.g||notebook;const p=item.position;
  goalUp=V(0,1,0);goalPos=V(p.x,1.80,1.28);goalLook=V(p.x,1.0,p.z);
  const overhead=()=>{goalUp=V(0,0,-1);goalPos=V(p.x,1.85,p.z+.001);goalLook=V(p.x,p.y,p.z);};
  if(motion){overhead();action();}else{focusFollow=setTimeout(overhead,380);focusTimer=setTimeout(action,1040);}
@@ -367,7 +400,7 @@ function focus(category,id,action){
     focusTimer=setTimeout(action,1260);
   }else focusTimer=setTimeout(action,motion?0:660);
 }
-const ray=new T.Raycaster();renderer.domElement.addEventListener('pointerup',ev=>{clearHover();const rect=renderer.domElement.getBoundingClientRect();ray.setFromCamera(new T.Vector2((ev.clientX-rect.left)/rect.width*2-1,-(ev.clientY-rect.top)/rect.height*2+1),cam);const hits=ray.intersectObjects(clickable,true);for(const h of hits){let o=h.object;while(o&&!o.userData.media&&!o.userData.action)o=o.parent;if(!o)continue;if(o.userData.action==='lamp'){window.Anthology.toggleLamp();return;}if(o.userData.action==='barlight'){switchBar();return;}if(o.userData.action==='log'){window.Anthology.openLog();return;}if(o.userData.action==='stats'){window.Anthology.openStats();return;}if(o.userData.action==='photo'){const p=pictures[o.userData.photo].position;goalPos=V(p.x,p.y,.15);goalLook=p.clone();setTimeout(()=>window.Anthology.openPhoto(o.userData.photo),motion?0:580);return;}window.Anthology.selectObject(o.userData.media,o.userData.entry);return;}});
+const ray=new T.Raycaster();renderer.domElement.addEventListener('pointerup',ev=>{clearHover();const rect=renderer.domElement.getBoundingClientRect();ray.setFromCamera(new T.Vector2((ev.clientX-rect.left)/rect.width*2-1,-(ev.clientY-rect.top)/rect.height*2+1),cam);const hits=ray.intersectObjects(clickable,true);for(const h of hits){let o=h.object;while(o&&!o.userData.media&&!o.userData.action)o=o.parent;if(!o)continue;if(o.userData.action==='lamp'){window.Anthology.toggleLamp();return;}if(o.userData.action==='barlight'){switchBar();return;}if(o.userData.action==='log'){window.Anthology.openLog();return;}if(o.userData.action==='queue'){window.Anthology.openQueue(o.userData.queue);return;}if(o.userData.action==='stats'){window.Anthology.openStats();return;}if(o.userData.action==='photo'){const p=pictures[o.userData.photo].position;goalPos=V(p.x,p.y,.15);goalLook=p.clone();setTimeout(()=>window.Anthology.openPhoto(o.userData.photo),motion?0:580);return;}window.Anthology.selectObject(o.userData.media,o.userData.entry);return;}});
 let hovered=null,hoverMaterials=[];
 const mediaHint=document.createElement('div');mediaHint.className='media-hint';mediaHint.hidden=true;room.append(mediaHint);
 const names={books:'Bookshelf',movies:'Film / TV',music:'CD collection',games:'Game library',art:'Art collection'};
@@ -384,7 +417,7 @@ function applyHover(target){
     o.material=clone;hoverMaterials.push([o,original,clone]);
   });
   const data=target.userData,k=data.media,entry=collections[k]?.find(e=>e.id===data.entry);
-  mediaHint.textContent=(entry?.title||names[k]||(data.action==='photo'?'Wall memory':data.action==='log'?'Log an entry':data.action==='stats'?'Collection stats':data.action==='barlight'?(barOn?'Turn off':'Turn on'):(lightOn?'Turn off':'Turn on')))+'  ›';
+  mediaHint.textContent=(entry?.title||names[k]||(data.action==='photo'?'Wall memory':data.action==='log'?'Log an entry':data.action==='stats'?'Collection stats':data.action==='queue'?queueNotes[data.queue]?.label:data.action==='barlight'?(barOn?'Turn off':'Turn on'):(lightOn?'Turn off':'Turn on')))+'  ›';
   mediaHint.hidden=false;renderer.domElement.style.cursor='pointer';
 }
 renderer.domElement.addEventListener('pointermove',ev=>{
@@ -396,7 +429,7 @@ renderer.domElement.addEventListener('pointermove',ev=>{
 renderer.domElement.addEventListener('pointerleave',clearHover);
 function resize(){const w=room.clientWidth,h=room.clientHeight;if(!w||!h)return;cam.aspect=w/h;cam.updateProjectionMatrix();const scale=renderMode==='16'?Math.min(1,Math.max(480/w,.52)):renderMode==='32'?Math.min(1.35,Math.max(720/w,.85)):Math.min(devicePixelRatio,1.7);renderer.setSize(Math.round(w*scale),Math.round(h*scale),false);}
 new ResizeObserver(resize).observe(room);resize();
-const toggle=document.createElement('button');toggle.textContent='▦ 32-bit on';toggle.id='pixelToggle';toggle.setAttribute('aria-pressed','true');document.querySelector('#roomMenuPanel').prepend(toggle);const barButton=document.createElement('button');barButton.id='barToggle';barButton.textContent='▰ Bar on';barButton.setAttribute('aria-label','Toggle monitor light bar');barButton.setAttribute('aria-pressed','true');barButton.onclick=switchBar;document.querySelector('#roomMenuPanel').append(barButton);
+const toggle=document.createElement('button');toggle.textContent='▦ 32-bit on';toggle.id='pixelToggle';toggle.setAttribute('aria-pressed','true');document.querySelector('#roomMenuPanel').prepend(toggle);const barButton=document.createElement('button');barButton.id='barToggle';barButton.textContent='▰ Bar on';barButton.setAttribute('aria-label','Toggle monitor light bar');barButton.setAttribute('aria-pressed','true');barButton.onclick=switchBar;barButton.hidden=true;
 document.body.classList.add('pixel-mode','mode-32');
 toggle.setAttribute('aria-label','Cycle 16-bit, 32-bit, and smooth 3D render styles');
 toggle.onclick=()=>{
@@ -413,6 +446,6 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(.05,clock.getDelta()),t=motion?
   if(selectedProp){propProgress=Math.min(1,propProgress+dt*1.65);let t=motion?1:propProgress*propProgress*(3-2*propProgress);selectedProp.position.lerpVectors(selectedProp.userData.start,selectedProp.userData.end,t);selectedProp.position.y+=Math.sin(t*Math.PI)*.48;if(bookOpen){bookOpen.left.rotation.z=(1-t)*1.35;bookOpen.right.rotation.z=-(1-t)*1.35;}}
   renderer.render(scene,cam);alignMonitor();alignObject();
 });
-window.AnthologyRoom={render(data){old.render(data);drawEntries(data);if(activeScreen)updateScreens(activeScreen,collections[activeScreen]?.find(e=>e.id===screenSelections[activeScreen]?.entryId),collections[activeScreen]?.length||0);},screen(category,entry,count){old.screen(category,entry,count);updateScreens(category,entry,count);},focus,focusNote,zoomMonitor,zoomObject,home:returnHome,clearSelection(){if(selectedProp){scene.remove(selectedProp);selectedProp=null;bookOpen=null;}},select(category,entry){if((category==='books'||category==='music')&&entry)popProp(category,entry);}};
+window.AnthologyRoom={render(data){old.render(data);drawEntries(data);if(activeScreen)updateScreens(activeScreen,collections[activeScreen]?.find(e=>e.id===screenSelections[activeScreen]?.entryId),collections[activeScreen]?.length||0);},screen(category,entry,count){old.screen(category,entry,count);updateScreens(category,entry,count);},queues:drawQueues,allLights:toggleAllLights,focus,focusNote,zoomMonitor,zoomObject,home:returnHome,clearSelection(){if(selectedProp){scene.remove(selectedProp);selectedProp=null;bookOpen=null;}},select(category,entry){if((category==='books'||category==='music')&&entry)popProp(category,entry);}};
 window.Anthology.refresh();
 }

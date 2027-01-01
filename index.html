@@ -27,11 +27,12 @@
     </section>
     <section class="scene-shell" aria-label="Interactive media room">
       <div id="room" class="room"></div><section id="objectInterface" class="object-interface" aria-label="Opened media" hidden></section><section id="monitorInterface" class="monitor-interface" aria-label="Monitor collection" hidden></section>
-      <div class="scene-caption"><div class="room-tools"><button id="roomStats" class="desk-shortcut" aria-label="View collection stats">Stats</button><button id="roomLog" class="desk-shortcut" aria-label="Log an entry from notepad">＋ Log</button><button id="roomPreview" aria-label="Toggle filled room preview">Preview</button><button id="packedPreview" aria-label="Toggle exaggerated packed-room preview">Max preview</button><button id="roomSettings" aria-label="Collection settings">⚙</button><span id="roomState" hidden>COLLECTION</span></div><div class="scene-actions"><details id="roomMenu" class="room-menu"><summary aria-label="Room lighting and render options" title="Room options">☀</summary><div id="roomMenuPanel" class="room-menu-panel"><button id="lampToggle" aria-pressed="true">☀ Lamp on</button><button id="resetScreen">◉ Screen off</button></div></details></div></div>
+      <div class="scene-caption"><div class="room-tools"><button id="roomStats" class="desk-shortcut" aria-label="View collection stats">Stats</button><button id="roomLog" class="desk-shortcut" aria-label="Log an entry from notepad">＋ Log</button><button id="roomPreview" aria-label="Toggle filled room preview">Preview</button><button id="packedPreview" aria-label="Toggle exaggerated packed-room preview">Max preview</button><button id="roomSettings" aria-label="Collection settings">⚙</button><span id="roomState" hidden>COLLECTION</span></div><div class="scene-actions"><details id="roomMenu" class="room-menu"><summary aria-label="Room lighting and render options" title="Room options">☀</summary><div id="roomMenuPanel" class="room-menu-panel"><button id="lampToggle" aria-pressed="true">☀ Lights on</button><button id="resetScreen">◉ Screen off</button></div></details></div></div>
     </section>
     <dialog id="statsDialog" aria-labelledby="statsTitle"><div class="dialog-head"><h2 id="statsTitle">My collection</h2><form method="dialog"><button class="icon-button" aria-label="Close stats">×</button></form></div><nav class="media-nav" aria-label="Collections" id="mediaNav"></nav></dialog>
     <footer><span>ANTHOLOGY / A PERSONAL ARCHIVE</span><span id="saveStatus" role="status">Loading collection…</span><div><button id="importButton">Import JSON</button><button id="exportButton">Export collection</button><input type="file" id="importFile" accept=".json,application/json" hidden></div></footer>
   </main>
+  <dialog id="queueDialog" aria-labelledby="queueTitle"><div class="dialog-head"><h2 id="queueTitle">To watch</h2><form method="dialog"><button class="icon-button" aria-label="Close list">×</button></form></div><div class="queue-body"><form id="queueForm"><label for="queueInput">Add something for later</label><div><input id="queueInput" maxlength="160" required placeholder="Title"><button type="submit" class="primary">＋ Add</button></div></form><ul id="queueItems"></ul><p id="queueMessage" role="status">Saved in this browser, included in collection export.</p></div></dialog>
   <dialog id="photoDialog" aria-labelledby="photoTitle">
     <div class="dialog-head"><h2 id="photoTitle">Wall memories</h2><form method="dialog"><button class="icon-button" aria-label="Close memory">×</button></form></div>
     <div class="photo-preview" id="photoPreview"></div>
@@ -39,7 +40,7 @@
   </dialog>
   <dialog id="settingsDialog" aria-labelledby="settingsTitle">
     <div class="dialog-head"><h2 id="settingsTitle">Collection settings</h2><form method="dialog"><button class="icon-button" aria-label="Close settings">×</button></form></div>
-    <div class="settings-body"><div id="yearMount"></div><div id="backupMount"></div><p id="settingsStatus"></p></div>
+    <div class="settings-body"><div id="yearMount"></div><div id="backupMount"></div><div id="queueShortcuts" class="queue-shortcuts"></div><p id="settingsStatus"></p></div>
   </dialog>
   <dialog id="collectionDialog" aria-labelledby="collectionTitle">
     <div class="dialog-head"><div><p class="eyebrow" id="collectionEyebrow">THE COLLECTION</p><h2 id="collectionTitle"></h2></div><form method="dialog"><button aria-label="Close collection" class="icon-button">×</button></form></div>

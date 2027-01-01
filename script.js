@@ -21,7 +21,7 @@
     catch {}
     return '';
   }
-  window.Anthology={safeCover,refresh:()=>render(),toggleLamp:()=>setLamp(),selectObject:(k,id)=>selectObject(k,id),openPhoto:i=>openPhoto(i),openStats:()=>openDeskNote('stats'),openLog:()=>openDeskNote('log')};
+  window.Anthology={safeCover,refresh:()=>render(),toggleLamp:()=>setLamp(),selectObject:(k,id)=>selectObject(k,id),openPhoto:i=>openPhoto(i),openStats:()=>openDeskNote('stats'),openQueue:k=>openQueue(k),queueLabel:k=>queueTitles[k],toggleAllLights:()=>setLamp(),openLog:()=>openDeskNote('log')};
   const clean=(value,n=160)=>String(value??'').slice(0,n).trim();
   const slug=value=>String(value).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,65)||'entry';
   const validId=id=>typeof id==='string' && /^[a-zA-Z0-9_-]{1,100}$/.test(id);
@@ -36,6 +36,35 @@
   };
   let base=[],saved=[],storageOkay=true,serverMode=false,demo=false,packed=false,selectedCategory='books',selectedIndex=0,editing=null,openedCollection=false,screenCategory=null,monitorMode=null,objectMode=null;
   try{ const raw=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isArray(raw))saved=raw.map(e=>normalize(e,e.category,e.id)).filter(Boolean); }catch{storageOkay=false;}
+  const queueTitles={books:'To read',movies:'To watch',music:'To listen',games:'To play'};
+  const queueKey='anthology.planned.v1';let planned=[],queueCategory='books',queuedLog=null;
+  function normalizeQueue(raw){if(!Array.isArray(raw))return [];return raw.filter(r=>r&&Object.hasOwn(queueTitles,r.category)&&validId(r.id)&&clean(r.title)).map(r=>({id:r.id,category:r.category,title:clean(r.title)}));}
+  try{planned=normalizeQueue(JSON.parse(localStorage.getItem(queueKey)||'[]'));}catch{}
+  function queueRows(k){return planned.filter(r=>r.category===k);}
+  function paintQueues(){AnthologyRoom.queues?.(Object.fromEntries(Object.keys(queueTitles).map(k=>[k,queueRows(k)])));}
+  function saveQueue(next){
+    try{localStorage.setItem(queueKey,JSON.stringify(next));planned=next;paintQueues();return true;}
+    catch{$('queueMessage').textContent='Could not save in this browser. Your list is unchanged.';return false;}
+  }
+  function showQueueRows(){
+    const list=$('queueItems');list.replaceChildren();const rows=queueRows(queueCategory);
+    if(!rows.length){list.append(el('li','queue-empty','Nothing planned yet. Add a title above.'));return;}
+    rows.forEach(row=>{const li=el('li','queue-row'),title=el('span','',row.title),log=el('button','','Log'),remove=el('button','','×');
+      log.type=remove.type='button';remove.setAttribute('aria-label','Remove '+row.title);log.setAttribute('aria-label','Log '+row.title);
+      remove.onclick=()=>{if(saveQueue(planned.filter(r=>r.id!==row.id)))showQueueRows();};
+      log.onclick=()=>{if(demo)setPreview('real');queuedLog=row;$('queueDialog').dataset.logging='true';$('queueDialog').close();openDeskNote('log',row.category,row.title);};
+      li.append(title,log,remove);list.append(li);});
+  }
+  function openQueue(k){
+    if(!Object.hasOwn(queueTitles,k))return;queueCategory=k;const d=$('queueDialog');
+    const display=()=>{const rect=$('room').getBoundingClientRect();d.style.setProperty('--desk-center',(rect.top+rect.height/2)+'px');d.style.setProperty('--desk-height',Math.max(250,rect.height-20)+'px');d.classList.add('desk-paper');d.dataset.category=k;$('queueTitle').textContent=queueTitles[k];$('queueInput').value='';$('queueMessage').textContent='Saved in this browser, included in collection export.';showQueueRows();if(!d.open)d.showModal();};
+    if(AnthologyRoom.focusNote)AnthologyRoom.focusNote(k,display);else display();
+  }
+  $('queueForm').onsubmit=e=>{e.preventDefault();const title=clean($('queueInput').value);if(!title)return;
+    if(queueRows(queueCategory).some(r=>r.title.toLowerCase()===title.toLowerCase())){$('queueMessage').textContent='Already on this list.';return;}
+    if(saveQueue([...planned,{id:'q-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),category:queueCategory,title}])){$('queueInput').value='';$('queueMessage').textContent='Saved.';showQueueRows();}};
+  $('queueDialog').addEventListener('close',()=>{if(!$('queueDialog').dataset.logging)AnthologyRoom.home?.();delete $('queueDialog').dataset.logging;});
+  Object.entries(queueTitles).forEach(([k,label])=>{const b=el('button','quiet',label);b.onclick=()=>{$('settingsDialog').close();openQueue(k);};$('queueShortcuts').append(b);});
   const demoTitles={books:['The Paper Sea','A Hundred Quiet Days','Atlas of Small Things','The Last Orchard','Cities at Night','The Long Winter','The Wild North','The Blue Hour','Field Notes','After the Rain','A Map of Home','Night Train'],movies:['Night Train','The Last Signal','The Inland Sea','A Room of Dreams','Summer Rain','Neon Avenue','The Astronomer','The Quiet City'],music:['Violet Hour','Side A','Slow Morning','Coastline','Night Drive','Golden Days','The Quiet Sessions','Signals','Tidepool','Velvet Sky'],games:['Pixel Trails','Moon Runner','Valley Quest','The Long Road','Cloud City'],art:['Study in Ochre','Cloud Studies','A Sunday Exhibition']};
   const demoColors=['#834d3e','#30605c','#db9b4f','#3e4a68','#7c8054','#8a5d42','#366d7e','#b7a17d'];
   const samples=keys.flatMap(k=>demoTitles[k].map((t,i)=>normalize({title:t,creator:'Sample collection',date:currentYear+'-01-01',rating:3+(i%3),color:demoColors[i%demoColors.length],notes:'Illustrative demo entry, not part of your actual collection.'},k,'demo-'+k+'-'+i)));
@@ -76,7 +105,7 @@
     $('yearFilter').replaceChildren(new Option('All time','all'),...years.map(y=>new Option(String(y),String(y))));
     $('yearFilter').value=years.includes(Number(previous))?previous:'all';
     const media=Object.fromEntries(keys.map(k=>[k,collection(k)]));
-    AnthologyRoom.render(media);
+    AnthologyRoom.render(media);paintQueues();
     $('totalCount').textContent=filtered().length+' logged';
     $('roomState').textContent=demo?'FILLED ROOM PREVIEW':'YOUR COLLECTION';
     $('demoToggle').textContent=demo?'Return to my room':'Filled room preview';$('demoToggle').setAttribute('aria-pressed',String(demo));$('roomPreview').textContent=demo?'My room':'Preview';$('roomPreview').setAttribute('aria-pressed',String(demo&&!packed));$('packedPreview').textContent=demo&&packed?'Packed ✓':'Max preview';$('packedPreview').setAttribute('aria-pressed',String(demo&&packed));$('roomLog').disabled=demo;
@@ -209,7 +238,7 @@
   function setRating(value){$('entryForm').elements.rating.value=value??'';$('ratingInput').querySelectorAll('[data-rating]').forEach(b=>{const active=Number(b.dataset.rating)<=Number(value||0);b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));});}
   for(let i=1;i<=5;i++){const b=el('button','','★');b.type='button';b.dataset.rating=i;b.setAttribute('aria-label',i+' stars');b.onclick=()=>setRating(i);$('ratingInput').append(b);}
   const unrate=el('button','clear-rating','Clear');unrate.type='button';unrate.onclick=()=>setRating(null);$('ratingInput').append(unrate);
-  function openDeskNote(kind){
+  function openDeskNote(kind,category="books",title=""){
     if(kind==='log'&&demo)setPreview('real');
     const dialog=$(kind==='stats'?'statsDialog':'entryDialog');
     if(dialog.open)return;
@@ -217,12 +246,12 @@
       dialog.style.setProperty('--desk-center',(r.top+r.height/2)+'px');
       dialog.style.setProperty('--desk-height',Math.max(250,r.height-20)+'px');
       dialog.classList.add('desk-paper');
-      if(kind==='stats')dialog.showModal();else openEntry();
+      if(kind==='stats')dialog.showModal();else {openEntry(category);if(title)$('entryForm').elements.title.value=title;}
     };
     if(AnthologyRoom.focusNote)AnthologyRoom.focusNote(kind,display);else display();
   }
   $('statsDialog').addEventListener('close',()=>{$('statsDialog').classList.remove('desk-paper');if(!$('statsDialog').dataset.browsing)AnthologyRoom.home?.();delete $('statsDialog').dataset.browsing;});
-  $('entryDialog').addEventListener('close',()=>$('entryDialog').classList.remove('desk-paper'));
+  $('entryDialog').addEventListener('close',()=>{$('entryDialog').classList.remove('desk-paper');queuedLog=null;});
   function openEntry(category='books',entry=null){
     if(demo)return;editing=entry;openedCollection=$('collectionDialog').open;if(openedCollection)$('collectionDialog').close();
     const f=$('entryForm');f.reset();f.elements.category.value=category;f.elements.category.disabled=!!entry;f.elements.title.value=entry?.title||'';
@@ -245,6 +274,7 @@
         const next=normalize(await response.json(),category,id);if(!next)throw Error('Unexpected server response');
         base=base.filter(e=>e.category!==category||e.id!==id);base.push(next);saved=saved.filter(e=>e.category!==category||e.id!==id);persist();
       }else{saved=saved.filter(e=>e.category!==category||e.id!==id);saved.push(record);if(!persist())throw Error('Browser storage is unavailable; export the collection before leaving.');}
+      if(queuedLog){saveQueue(planned.filter(r=>r.id!==queuedLog.id));queuedLog=null;}
       if($('yearFilter').value!=='all'&&!record.date.startsWith($('yearFilter').value))$('yearFilter').value='all';
       selectedCategory=category;selectedIndex=Math.max(0,collection(category).findIndex(e=>e.id===id));render();status(serverMode?'SAVED TO CONTENT / '+category.toUpperCase():'SAVED IN THIS BROWSER');
       $('entryDialog').close();if(objectMode){objectMode=category;renderObject();AnthologyRoom.select?.(category,record);}else if(monitorMode){monitorMode=category;renderMonitor();updateScreen();}else if(!openedCollection&&!$('collectionDialog').open){if(['movies','games','music','books'].includes(category))selectObject(category,id);else openCollection(category,id);}
@@ -254,6 +284,7 @@
     const object=target.closest('[data-action], [data-media]');if(!object)return;
     if(object.dataset.action==='lamp'){setLamp();return;}
     if(object.dataset.action==='photo'){openPhoto(Number(object.dataset.photo));return;}
+    if(object.dataset.action==='queue'){openQueue(object.dataset.queue);return;}
     if(object.dataset.action==='stats'){window.Anthology.openStats();return;}
     if(object.dataset.action==='log'){window.Anthology.openLog();return;}
     selectObject(object.dataset.media,object.dataset.id);
@@ -269,11 +300,11 @@
   $('demoToggle').onclick=()=>setPreview(demo?'real':'normal');
   $('packedPreview').onclick=()=>setPreview(demo&&packed?'real':'packed');
   let lampOn=true;
-  function setLamp(){lampOn=!lampOn;$('room').classList.toggle('is-dark',!lampOn);$('lampToggle').textContent=lampOn?'☀ Lamp on':'☾ Lamp off';$('lampToggle').setAttribute('aria-pressed',String(lampOn));}
-  $('lampToggle').onclick=setLamp;$('resetScreen').onclick=()=>{if(monitorMode)exitMonitor();screenCategory=null;AnthologyRoom.screen(null);document.querySelector('#main-screen').closest('[data-media]').dataset.media='games';document.querySelector('#main-screen').closest('[data-media]').setAttribute('aria-label','Open games');document.querySelector('#portrait-screen').closest('[data-media]').dataset.media='movies';document.querySelector('#portrait-screen').closest('[data-media]').setAttribute('aria-label','Open film and TV');};
+  function setLamp(){lampOn=!lampOn;$('room').classList.toggle('is-dark',!lampOn);$('lampToggle').textContent=lampOn?'☀ Lights on':'☾ Lights off';$('lampToggle').setAttribute('aria-pressed',String(lampOn));}
+  $('lampToggle').onclick=()=>AnthologyRoom.allLights?AnthologyRoom.allLights():setLamp();$('resetScreen').onclick=()=>{if(monitorMode)exitMonitor();screenCategory=null;AnthologyRoom.screen(null);document.querySelector('#main-screen').closest('[data-media]').dataset.media='games';document.querySelector('#main-screen').closest('[data-media]').setAttribute('aria-label','Open games');document.querySelector('#portrait-screen').closest('[data-media]').dataset.media='movies';document.querySelector('#portrait-screen').closest('[data-media]').setAttribute('aria-label','Open film and TV');};
   $('exportButton').onclick=()=>{
     const actualDemo=demo;demo=false;const entries=combined();demo=actualDemo;
-    const blob=new Blob([JSON.stringify({format:'anthology-v2',entries},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='anthology-collection-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+    const blob=new Blob([JSON.stringify({format:'anthology-v2',entries,planned},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='anthology-collection-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   };
   $('importButton').onclick=()=>$('importFile').click();
   $('importFile').onchange=async e=>{
@@ -286,7 +317,7 @@
         if(serverMode){const res=await fetch('api/entries',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(row)});if(!res.ok)throw Error('Could not finish importing. Previously imported entries were saved.');base=base.filter(x=>x.category!==row.category||x.id!==row.id);base.push(row);}
         else{saved=saved.filter(x=>x.category!==row.category||x.id!==row.id);saved.push(row);}
       }
-      if(!serverMode&&!persist())throw Error('Browser storage unavailable.');demo=false;render();status('IMPORTED '+rows.length+' ENTRIES');
+      if(!serverMode&&!persist())throw Error('Browser storage unavailable.');if(!Array.isArray(data)&&Array.isArray(data.planned)){const next=new Map(planned.map(r=>[r.id,r]));normalizeQueue(data.planned).forEach(r=>next.set(r.id,r));if(!saveQueue([...next.values()]))throw Error('Could not import planned lists.');}demo=false;render();status('IMPORTED '+rows.length+' ENTRIES');
     }catch(err){status(err.message);}finally{e.target.value='';}
   };
   // Move existing controls to settings; keeping the main view almost entirely the room.

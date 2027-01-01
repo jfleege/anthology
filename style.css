@@ -200,3 +200,20 @@ background:repeating-radial-gradient(circle at center,#a0b0a54b 0 2px,transparen
 .room-menu[open] .room-menu-panel button:nth-child(4){--x:-37px;--y:-108px;--delay:105ms}
 .room-menu[open] .room-menu-panel button:hover{background:#76512d;color:#fff1d4;border-color:#f3b86f}
 @keyframes dial-bloom{from{opacity:0;transform:translate(-50%,-50%) scale(.35)}to{opacity:1;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) scale(1)}}
+
+#queueDialog{background:#eddb9e;color:#473925;border:2px solid #a78b58;width:min(430px,calc(100% - 30px))}
+#queueDialog[data-category=music]{background:#c4d1ab}
+#queueDialog[data-category=movies]{background:#eac49d}
+#queueDialog[data-category=games]{background:#c7d5df}
+#queueDialog .dialog-head{padding:13px 18px;border-color:#8d735446}
+#queueDialog .icon-button{color:#473925;border-color:#8d73546a}
+.queue-body{padding:14px 18px}.queue-body label{font-size:12px;font-weight:600;display:block;margin-bottom:5px}
+#queueForm>div{display:flex;gap:8px}
+#queueInput{min-width:0;flex:1;border:1px solid #a58d68;border-radius:3px;background:#fff6de;color:#473925;padding:8px}
+#queueItems{list-style:none;padding:0;max-height:240px;overflow:auto}
+.queue-row{display:flex;align-items:center;gap:8px;border-bottom:1px solid #705a3533;padding:8px 0}
+.queue-row span{flex:1;overflow-wrap:anywhere}
+.queue-row button{padding:5px 7px;background:#fff5d5aa;border:1px solid #93816c;color:#473925;cursor:pointer}
+.queue-empty,#queueMessage{font-size:12px;color:#715b3e}
+.queue-shortcuts{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+.room-menu[open] .room-menu-panel button:nth-child(3){--x:-44px;--y:-77px}
