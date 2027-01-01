@@ -6,31 +6,48 @@ const error=(s,status=400)=>json({error:s},status);
 const bytes=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 const b64=data=>{let s='';for(let i=0;i<data.length;i+=8192)s+=String.fromCharCode(...data.subarray(i,i+8192));return btoa(s);};
 let keysCache;
-export async function authenticated(req,env,ctx){
-  if(!env.OWNER_EMAIL||!env.CF_ACCESS_AUD||!env.CF_ACCESS_TEAM_DOMAIN)return false;
-  const issuer=env.CF_ACCESS_TEAM_DOMAIN.replace(/\/$/,'');
-  if(!/^https:\/\/[a-zA-Z0-9-]+\.cloudflareaccess\.com$/.test(issuer))return false;
-  // Static Assets are routed through an internal worker; validate the signed Access assertion instead of trusting headers.
-  const token=req.headers.get('Cf-Access-Jwt-Assertion');
-  if(!token)return false;
+export async function authResult(req,env,ctx){
+  const owner=String(env.OWNER_EMAIL||'').trim().toLowerCase();
+  const aud=String(env.CF_ACCESS_AUD||'').trim();
+  let issuer=String(env.CF_ACCESS_TEAM_DOMAIN||'').trim().replace(/\/$/,'');
+  if(!owner||!aud||!issuer)return 'MISSING_CONFIGURATION';
+  if(!issuer.startsWith('https://'))issuer='https://'+issuer;
+  if(!/^https:\/\/[a-zA-Z0-9-]+\.cloudflareaccess\.com$/.test(issuer))return 'INVALID_TEAM_DOMAIN';
+  // Prefer the signed Access header. Browser cookie is a safe fallback only
+  // because it receives exactly the same cryptographic validation.
+  const token=req.headers.get('Cf-Access-Jwt-Assertion') ||
+    (req.headers.get('Cookie')||'').split(';').map(v=>v.trim()).find(v=>v.startsWith('CF_Authorization='))?.slice('CF_Authorization='.length);
+  if(!token){
+    // Cloudflare's native authenticated context may exist on non-assets routes.
+    if(ctx?.access?.aud===aud){
+      try{const identity=await ctx.access.getIdentity();return String(identity?.email||'').toLowerCase()===owner?'OK':'EMAIL_MISMATCH';}catch{return 'IDENTITY_UNAVAILABLE';}
+    }
+    return 'ACCESS_TOKEN_MISSING';
+  }
   try{
     const [h,p,s,...extra]=token.split('.');
-    if(extra.length||!h||!p||!s)return false;
+    if(extra.length||!h||!p||!s)return 'TOKEN_INVALID';
     const header=JSON.parse(decoder.decode(bytes(h))), claims=JSON.parse(decoder.decode(bytes(p)));
     const now=Date.now()/1000;
-    if(header.alg!=='RS256'||!header.kid||claims.iss!==issuer||!Array.isArray(claims.aud)||!claims.aud.includes(env.CF_ACCESS_AUD)||!Number.isFinite(claims.exp)||claims.exp<=now||(claims.nbf&&claims.nbf>now)||String(claims.email).toLowerCase()!==env.OWNER_EMAIL.toLowerCase())return false;
+    if(header.alg!=='RS256'||!header.kid)return 'SIGNATURE_ALGORITHM_UNSUPPORTED';
+    if(claims.iss!==issuer)return 'TEAM_ISSUER_MISMATCH';
+    if(!(Array.isArray(claims.aud)?claims.aud:[claims.aud]).includes(aud))return 'AUDIENCE_MISMATCH';
+    if(!Number.isFinite(claims.exp)||claims.exp<=now||(claims.nbf&&claims.nbf>now))return 'TOKEN_EXPIRED';
+    if(String(claims.email||'').trim().toLowerCase()!==owner)return 'EMAIL_MISMATCH';
     if(!keysCache||keysCache.issuer!==issuer||keysCache.expires<Date.now()||!keysCache.keys.some(k=>k.kid===header.kid)){
       const res=await fetch(issuer+'/cdn-cgi/access/certs');
-      if(!res.ok)return false;
+      if(!res.ok)return 'CERTIFICATES_UNAVAILABLE';
       const data=await res.json();
+      if(!Array.isArray(data.keys))return 'CERTIFICATES_UNAVAILABLE';
       keysCache={issuer,keys:data.keys,expires:Date.now()+300000};
     }
     const jwk=keysCache.keys.find(k=>k.kid===header.kid&&k.kty==='RSA');
-    if(!jwk)return false;
+    if(!jwk)return 'SIGNING_KEY_NOT_FOUND';
     const key=await crypto.subtle.importKey('jwk',jwk,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
-    return await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,bytes(s),encoder.encode(h+'.'+p));
-  }catch{return false;}
+    return await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,bytes(s),encoder.encode(h+'.'+p))?'OK':'TOKEN_SIGNATURE_INVALID';
+  }catch{return 'TOKEN_INVALID';}
 }
+export async function authenticated(req,env,ctx){return await authResult(req,env,ctx)==='OK';}
 function clean(value,max,required=false){
   if(typeof value!=='string'||value.length>max||(required&&!value.trim()))throw Error('Invalid entry field.');
   return value.trim();
@@ -94,7 +111,8 @@ async function writeCollection(env,delta){
   throw Error('Concurrent save conflict. Try again.');
 }
 export default {async fetch(req,env,ctx){
-  if(!await authenticated(req,env,ctx))return error('Private Anthology: sign-in or configuration required.',403);
+  const auth=await authResult(req,env,ctx);
+  if(auth!=='OK')return json({error:'Private Anthology: sign-in or configuration required.',diagnostic:auth},403);
   const url=new URL(req.url),path=url.pathname;
   if(path==='/api/health'&&req.method==='GET')return json({anthology:true,cloud:true});
   try{

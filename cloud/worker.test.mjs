@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import worker,{applyDelta,authenticated} from './worker.mjs';
+import worker,{applyDelta,authenticated,authResult} from './worker.mjs';
 const env={OWNER_EMAIL:'owner@example.com',CF_ACCESS_AUD:'test-aud',CF_ACCESS_TEAM_DOMAIN:'https://test.cloudflareaccess.com',GITHUB_REPO:'owner/private-test',GITHUB_TOKEN:'fake',ASSETS:{fetch:()=>new Response('room')}};
 const enc=new TextEncoder(), b64=b=>Buffer.from(b).toString('base64url');
 const pair=await crypto.subtle.generateKey({name:'RSASSA-PKCS1-v1_5',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['sign','verify']);
@@ -58,4 +58,16 @@ test('reject cross-origin writes, invalid entries, previews',async()=>{
   assert.equal(r.status,403);
   for(const id of ['../escape','demo-books-0','index'])assert.throws(()=>applyDelta(empty,{entries:[{...book,id}]}));
   assert.equal(writes,n);
+});
+
+test('diagnostic reports only error codes and accepts valid signed browser cookie',async()=>{
+  const cookie=await token();
+  const r=new Request('https://room.example/',{headers:{Cookie:'CF_Authorization='+cookie}});
+  assert.equal(await authResult(r,{...env,CF_ACCESS_TEAM_DOMAIN:'test.cloudflareaccess.com'},{}),'OK');
+  assert.equal(await authResult(new Request('https://room.example/'),env,{}),'ACCESS_TOKEN_MISSING');
+  assert.equal(await authResult(r,{...env,CF_ACCESS_AUD:'other'},{}),'AUDIENCE_MISMATCH');
+  assert.equal(await authResult(r,{...env,OWNER_EMAIL:'other@example.com'},{}),'EMAIL_MISMATCH');
+  assert.equal(await authResult(r,{...env,CF_ACCESS_AUD:''},{}),'MISSING_CONFIGURATION');
+  const body=await (await worker.fetch(await make('/',{},'other@example.com'),env,{})).json();
+  assert.deepEqual(body,{error:'Private Anthology: sign-in or configuration required.',diagnostic:'EMAIL_MISMATCH'});
 });
