@@ -286,6 +286,19 @@ function roundedBox(parent,w,h,d,r,x,y,z,material){
  }
  geo.computeVertexNormals();return mesh(parent,geo,material,x,y,z);
 }
+// Red lacquered two-column, four-tier floor bookcase, based on the reference.
+// It sits directly below the paper travel atlas, alongside the floor fig.
+const floorBookcase=mark(group(scene,4.64,0,1.35),'books');floorBookcase.rotation.y=-Math.PI/2;
+const caseW=3.10,caseH=1.50,caseDepth=.70,caseRail=.068,caseBottom=.085,caseRow=(caseH-5*caseRail)/4,caseBay=(caseW-3*caseRail)/2;
+const lacquer=mat('#9d302b',.62,.04),backRed=mat('#772820',.86),plinthRed=mat('#5a2925',.78);
+function cubbyOutline(target,x0,y0,w,h,r){target.moveTo(x0+r,y0);target.lineTo(x0+w-r,y0);target.quadraticCurveTo(x0+w,y0,x0+w,y0+r);target.lineTo(x0+w,y0+h-r);target.quadraticCurveTo(x0+w,y0+h,x0+w-r,y0+h);target.lineTo(x0+r,y0+h);target.quadraticCurveTo(x0,y0+h,x0,y0+h-r);target.lineTo(x0,y0+r);target.quadraticCurveTo(x0,y0,x0+r,y0);target.closePath();}
+const caseShape=new T.Shape();cubbyOutline(caseShape,-caseW/2,0,caseW,caseH,.09);
+const floorCubby=[];for(let row=0;row<4;row++)for(let col=0;col<2;col++){const x=-caseW/2+caseRail+col*(caseBay+caseRail),y=caseRail+row*(caseRow+caseRail);const hole=new T.Path();cubbyOutline(hole,x,y,caseBay,caseRow,row===0||row===3?.033:.015);caseShape.holes.push(hole);floorCubby.push({x,y:y+caseBottom,w:caseBay,h:caseRow});}
+mesh(floorBookcase,new T.ExtrudeGeometry(caseShape,{depth:caseDepth-.045,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.009,bevelThickness:.009,curveSegments:6}),lacquer,0,caseBottom,-caseDepth/2);
+roundedBox(floorBookcase,caseW-.026,caseH-.026,.042,.019,0,caseBottom+caseH/2,-caseDepth/2-.015,backRed);
+roundedBox(floorBookcase,caseW-.08,.075,caseDepth-.055,.022,0,.045,-.015,plinthRed);
+// A pair of small brass bookends lend the empty shelves a realistic detail.
+const bookendMat=mat('#836d4c',.56,.29);for(const x of [-.93,.70]){box(floorBookcase,.12,.018,.21,x,.162,.13,bookendMat);box(floorBookcase,.018,.14,.21,x-.045,.23,.13,bookendMat);}
 box(bedroomBed,1.76,.20,3.22,0,.37,0,bedFrame);
 for(const x of [-.74,.74])for(const z of [-1.40,1.40])box(bedroomBed,.12,.33,.12,x,.165,z,bedFrame);
 roundedBox(bedroomBed,1.74,.26,3.18,.105,0,.60,0,mattressMat);
@@ -866,7 +879,7 @@ const cOf=(e,i)=>/^#[\da-f]{6}$/i.test(e.color)?e.color:palette[i%palette.length
 function caseBox(parent,e,i,w,h,d){let g=group(parent);const color=cOf(e,i);box(g,w,h,d,0,0,0,mat(color));frontLabel(g,w*.94,h*.87,0,0,d/2+.002,e.title,color);return g;}
 function drawEntries(data){if(typeof clearHover==='function')clearHover();Object.assign(collections,data);paintStats(data);
   for(const k of Object.keys(mediaMeshes)){contents[k].userData.category=k;discard(contents[k]);mediaMeshes[k]=[];}
-  const books=data.books||[];let ranges=[books.slice(0,Math.ceil(books.length*.58)),books.slice(Math.ceil(books.length*.58))];
+  const books=data.books||[],wallBooks=books.slice(0,12);let ranges=[wallBooks.slice(0,Math.ceil(wallBooks.length*.58)),wallBooks.slice(Math.ceil(wallBooks.length*.58))];
   ranges.forEach((row,r)=>{
     const shelf=shelves[r],stack=row.filter((e,i)=>i%4===3).slice(0,5),upright=row.filter(e=>!stack.includes(e));
     const available=stack.length?1.94:2.48;const width=Math.min(.17,available/Math.max(1,upright.length));
@@ -885,6 +898,15 @@ function drawEntries(data){if(typeof clearHover==='function')clearHover();Object
       frontLabel(g,.44,h*.81,0,0,.15,e.title,c);height+=h;mark(g,'books',e.id);mediaMeshes.books.push(g);
     });
   });
+  // Additional logged books fill the new floor case; no invented titles are added.
+  const lowerBooks=books.slice(12,108);const shelfOrder=[6,7,4,5,2,3,0,1];
+  for(let j=0;j<8;j++){
+    const row=lowerBooks.slice(j*12,j*12+12),cubby=floorCubby[shelfOrder[j]];const stacked=row.length>5&&j%2===1?row.slice(-3):[],standing=row.slice(0,row.length-stacked.length);
+    let offset=.052;const available=cubby.w-(stacked.length?.29:.085),width=Math.min(.107,available/Math.max(1,standing.length));
+    const make=(e,x,y,z,tilt=0)=>{const pos=floorBookcase.localToWorld(V(x,y,z)),g=group(contents.books,pos.x,pos.y,pos.z);g.rotation.y=-Math.PI/2;g.rotation.z=tilt;mark(g,'books',e.id);g.userData.floorShelf=true;mediaMeshes.books.push(g);return g;};
+    standing.forEach((e,i)=>{const h=Math.min(cubby.h-.037,.196+((j*17+i*13)%10)/100),d=.225+(i%3)*.02,w=width*.91,g=make(e,cubby.x+offset+width/2,cubby.y+h/2+.01,.145+(i%3)*.009,i%7===5?.045:0);offset+=width;const color=cOf(e,i+j);box(g,w,h,d,0,0,0,mat(color));box(g,w*.78,h*.9,d*.72,0,0,-.01,paper);const title=texture(80,250,(c,W,H)=>{c.fillStyle=color;c.fillRect(0,0,W,H);c.strokeStyle='#ead4a766';c.strokeRect(6,7,W-12,H-14);c.translate(W/2,14);c.rotate(Math.PI/2);c.fillStyle='#fff2d3';c.font='bold 19px Georgia';c.fillText(e.title.slice(0,23),0,5);});plane(g,w*.89,h*.95,0,0,d/2+.003,new T.MeshBasicMaterial({map:title}));});
+    let stackY=cubby.y+.014;stacked.forEach((e,i)=>{const h=.036+(i%3)*.009,g=make(e,cubby.x+cubby.w-.17+(i%2)*.012,stackY+h/2,.13);const color=cOf(e,i+j);box(g,.265,h,.25,0,0,0,mat(color));box(g,.24,h*.67,.22,0,0,-.007,paper);frontLabel(g,.25,h*.85,0,0,.128,e.title,color);stackY+=h;});
+  }
   // Albums populate real slots only; empty trays remain visibly open.
   for(const slot of rackSlots){slot.entry=null;slot.tray.rotation.x=slot.rest;}activeRackFlip=null;
   (data.music||[]).slice(0,rackSlots.length).forEach((e,i)=>{const g=caseBox(contents.music,e,i,.275,.025,.285);box(g,.284,.008,.291,0,.012,0,mat('#b1b5b7',.26,.14));mark(g,'music',e.id);mediaMeshes.music.push(g);mountRackCase(rackSlots[i],g);});
@@ -905,6 +927,18 @@ function drawEntries(data){if(typeof clearHover==='function')clearHover();Object
   }
 
 }
+// Paint an Xbox-generation-inspired tile dashboard onto the physical screen.
+const gameScreenCovers=new Map();function gameScreenCover(e){if(!e?.cover)return null;let url;try{url=new URL(e.cover,location.href);if(!['http:','https:'].includes(url.protocol)||url.username||url.password)return null;}catch{return null;}if(!gameScreenCovers.has(url.href)){const im=new Image();im.crossOrigin='anonymous';gameScreenCovers.set(url.href,im);im.onload=()=>{if(screenSelections.games||screenSelections.movies)updateScreens(activeScreen||'games',collections[activeScreen]?.find(x=>x.id===screenSelections[activeScreen]?.entryId),collections[activeScreen]?.length||0);};im.src=url.href;}const im=gameScreenCovers.get(url.href);return im.complete&&im.naturalWidth?im:null;}
+function drawGameHome(c,w,h,list){const font=renderMode==='smooth'?'system-ui':'Pixelify, monospace';c.fillStyle='#101214';c.fillRect(0,0,w,h);c.fillStyle='#e7eae2';c.beginPath();c.arc(30,25,11,0,Math.PI*2);c.fill();c.fillStyle='#1d952a';c.font='bold 17px '+font;c.textAlign='center';c.fillText('×',30,31);c.textAlign='left';c.fillStyle='#fbfcf7';c.font='bold 19px '+font;c.fillText('Home',52,31);c.fillStyle='#7e8980';c.font='15px '+font;c.fillText('My games',120,31);c.textAlign='right';c.fillStyle='#e0e6df';c.fillText('Anthology',w-16,30);c.textAlign='left';
+ const x=16,y=52,gap=5,profileW=93,largeW=230,tileW=110,tileH=99;const solid=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h);};solid(x,y,profileW,211,'#188d29');c.fillStyle='#e2f4dd';c.font='bold 35px '+font;c.fillText('◈',x+12,y+45);c.font='bold 16px '+font;c.fillText('Anthology',x+10,y+158);c.font='13px '+font;c.fillText(list.length+' logged',x+10,y+184);solid(x,y+216,profileW,58,'#147f23');c.fillStyle='#fff';c.font='bold 15px '+font;c.fillText('+ Log game',x+6,y+251);
+ function tile(e,x,y,tw,th,feature=false){solid(x,y,tw,th,e?cOf(e,0):'#262c28');const im=gameScreenCover(e);if(im){const scale=Math.max(tw/im.naturalWidth,th/im.naturalHeight),iw=im.naturalWidth*scale,ih=im.naturalHeight*scale;c.save();c.beginPath();c.rect(x,y,tw,th);c.clip();c.drawImage(im,x+(tw-iw)/2,y+(th-ih)/2,iw,ih);c.restore();}else{c.fillStyle='#ffffff36';c.font='bold '+(feature?70:42)+'px '+font;c.textAlign='center';c.fillText(e?.title?.slice(0,1).toUpperCase()||'▣',x+tw/2,y+th/2+10);c.textAlign='left';}solid(x,y+th-29,tw,29,'#080c0cbb');c.fillStyle='#f6f8f2';c.font='bold '+(feature?16:11)+'px '+font;const title=e?.title||'Your game library';let shown=title;while(c.measureText(shown).width>tw-12&&shown.length>1)shown=shown.slice(0,-1);c.fillText(shown,x+6,y+th-11);}
+ tile(list[0],x+profileW+gap,y,largeW,211,true);const xx=x+profileW+gap+largeW+gap;for(let i=0;i<4;i++){const e=list[i+1],tx=xx+(i%2)*(tileW+gap),ty=y+Math.floor(i/2)*(tileH+gap);if(e)tile(e,tx,ty,tileW,tileH);else{solid(tx,ty,tileW,tileH,i===0?'#168d25':'#262c28');c.fillStyle='#e9f4e7';c.font='bold 14px '+font;c.fillText(i===0?'＋ Add game':i===1?'My games':i===2?'Library':'',tx+9,ty+tileH-15);}}
+ const rest=list.slice(5,8);for(let i=0;i<3;i++){const tx=x+profileW+gap+i*154;if(rest[i])tile(rest[i],tx,y+216,149,58);else{solid(tx,y+216,149,58,i===0?'#11791e':'#232726');c.fillStyle='#d3e7cf';c.font='13px '+font;c.fillText(i===0?'My collection':i===1?(list.length+' Games'):'',tx+10,y+249);}}
+}
+function drawFilmHome(c,w,h,list){const font=renderMode==='smooth'?'system-ui':'Pixelify, monospace';c.fillStyle='#171c23';c.fillRect(0,0,w,h);c.fillStyle='#101417';c.fillRect(0,0,w,68);for(let i=0;i<3;i++){c.fillStyle=['#ff9b3a','#57c94c','#38a5e4'][i];c.beginPath();c.arc(73+i*9,22,6,0,Math.PI*2);c.fill();}c.font='bold 19px '+font;c.fillStyle='#edf0ef';c.fillText('Anthology',105,29);c.font='11px '+font;c.fillStyle='#ccd5d9';['Films / TV','Reviews','Watchlist','Diary'].forEach((s,i)=>c.fillText(s,12+i*75,57));c.fillStyle='#48cd70';c.fillRect(8,65,70,3);c.fillStyle='#29323b';c.fillRect(10,79,280,29);c.font='bold 13px '+font;c.fillStyle='#e8eeed';c.fillText(list.length+' logged',18,98);
+ const latest=[...list].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||a.title.localeCompare(b.title)),rated=latest.filter(e=>e.rating!=null).sort((a,b)=>b.rating-a.rating);const cardW=87,cardH=126;function label(title,y){c.font='bold 15px '+font;c.fillStyle='#edf1ef';c.fillText(title,11,y);}function card(e,x,y){c.fillStyle=e?cOf(e,0):'#2b343b';c.fillRect(x,y,cardW,cardH);const im=gameScreenCover(e);if(im){const scale=Math.max(cardW/im.naturalWidth,cardH/im.naturalHeight),iw=im.naturalWidth*scale,ih=im.naturalHeight*scale;c.save();c.beginPath();c.rect(x,y,cardW,cardH);c.clip();c.drawImage(im,x+(cardW-iw)/2,y+(cardH-ih)/2,iw,ih);c.restore();}else{c.fillStyle='#ffffff33';c.fillRect(x+6,y+10,cardW-12,cardH-20);c.fillStyle='#e4e5dd';c.font='bold 13px '+font;c.textAlign='center';const words=(e?.title||'Poster').split(' ');let line='',row=0;words.forEach(word=>{const next=line?line+' '+word:word;if(c.measureText(next).width>cardW-10&&line){c.fillText(line,x+cardW/2,y+42+row++*15);line=word;}else line=next;});if(line)c.fillText(line.slice(0,18),x+cardW/2,y+42+row*15);c.textAlign='left';}c.fillStyle='#61cf7b';c.font='11px '+font;c.fillText(e?.rating==null?'—':'★'.repeat(Math.round(e.rating)),x+2,y+cardH+13);}
+ label('Recently logged',130);if(latest.length)latest.slice(0,3).forEach((e,i)=>card(e,12+i*96,141));else{c.font='13px '+font;c.fillStyle='#9ba9b0';c.fillText('Your film diary is empty.',14,164);}label('Highest rated',306);if(rated.length)rated.slice(0,3).forEach((e,i)=>card(e,12+i*96,317));else{c.font='13px '+font;c.fillStyle='#9ba9b0';c.fillText('No rated entries yet.',14,340);}c.fillStyle='#2d3944';c.fillRect(0,465,w,35);c.font='bold 14px '+font;c.fillStyle='#a9bdc9';c.fillText('▤ Films',13,487);c.fillText('◉ All',90,487);c.fillStyle='#55d36d';c.fillText('＋ Log',160,487);c.fillStyle='#a9bdc9';c.fillText('▣ Diary',230,487);
+}
 function updateScreens(category,entry,count){activeScreen=category;
   if(category){screenSelections[category]={entryId:entry?.id};}else{delete screenSelections.games;delete screenSelections.movies;}
   for(const [name,info] of Object.entries(screenTex)){
@@ -912,6 +946,7 @@ function updateScreens(category,entry,count){activeScreen=category;
     const list=collections[category]||[],entry=list.find(e=>e.id===screenSelections[category]?.entryId)||list[0],count=list.length;
     info.material.map?.dispose();info.material.map=null;info.material.color.set(active?'#ffffff':'#142327');
     if(active){const isFilm=category==='movies';info.material.map=texture(isFilm?300:600,isFilm?500:338,(c,w,h)=>{
+      if(!isFilm){drawGameHome(c,w,h,list);return;}drawFilmHome(c,w,h,list);return;
       c.fillStyle='#071c26';c.fillRect(0,0,w,h);c.fillStyle='#ff9a4c';c.fillRect(0,0,w,5);c.fillStyle='#f8e0b5';c.font='bold 17px monospace';c.fillText(isFilm?'FILM / TV':'GAME LIBRARY',18,31);c.fillStyle='#8aafa8';c.font='13px monospace';c.fillText(count+' LOGGED',18,50);
       if(isFilm){list.slice(0,11).forEach((e,i)=>{c.fillStyle=e.id===entry?.id?'#38565b':'#142d36';c.fillRect(12,65+i*36,w-24,30);c.fillStyle=cOf(e,i);c.fillRect(18,70+i*36,19,20);c.fillStyle='#ffe6c3';c.font='bold 11px sans-serif';c.fillText(e.title.slice(0,27),44,84+i*36);c.fillStyle='#e8ae6e';c.fillText(e.rating==null?'—':e.rating+'★',w-46,84+i*36);});}
       else{c.fillStyle=cOf(entry||{},0);c.fillRect(20,72,150,230);c.fillStyle='#fff2cf';c.font='bold 22px Georgia';c.fillText((entry?.title||'Your game library').slice(0,23),195,118);c.font='15px monospace';c.fillText((entry?.creator||'Choose a game').slice(0,30),195,148);c.fillStyle='#ffa64b';c.fillText(entry?.rating==null?'UNRATED':entry.rating+'/5  ★',195,178);c.strokeStyle='#658b86';c.strokeRect(195,204,170,36);c.font='13px sans-serif';c.fillText('VIEW COLLECTION',209,226);}
@@ -948,7 +983,7 @@ function popProp(category,entry){
 function zoomObject(category,entry){
   leaveHome();clearTimeout(focusTimer);clearTimeout(focusFollow);monitorFocus=null;monitorInterface.hidden=true;monitorInterface.classList.remove('ready');
   objectFocus=category;objectInterface.hidden=false;objectInterface.classList.remove('ready');
-  const pair=targets[category];goalPos=pair[0].clone();goalLook=pair[1].clone();goalUp=V(0,1,0);
+  const located=mediaMeshes[category]?.find(m=>m.userData.entry===entry?.id);const pair=category==='books'&&located?.userData.floorShelf?[V(2.3,1.55,1.45),located.getWorldPosition(V(0,0,0))]:targets[category];goalPos=pair[0].clone();goalLook=pair[1].clone();goalUp=V(0,1,0);
   popProp(category,entry);
   const continueZoom=()=>{const width=category==='books'?.56:.54,depth=category==='books'?.37:.30;const f=Math.tan(goalFov*Math.PI/360);const height=Math.max(depth,width/cam.aspect)/(2*f*.85);
     const end=selectedProp.userData.end;goalPos=deskWorld(V(end.x,end.y+.029+height,end.z+.001));goalLook=deskWorld(V(end.x,end.y+.029,end.z));goalUp=V(0,0,-1);
@@ -1030,7 +1065,7 @@ function dragMove(ev){
     renderer.domElement.style.cursor='grabbing';
   }
   const scale=1.15/Math.max(350,Math.min(room.clientWidth,room.clientHeight));
-  viewYaw=T.MathUtils.clamp(dragState.yaw+dx*scale,-.91,.99);
+  viewYaw=T.MathUtils.clamp(dragState.yaw+dx*scale,-1.13,.99);
   viewPitch=T.MathUtils.clamp(dragState.pitch-dy*scale,-.25,.25);
   setHomeFraming();return true;
 }
@@ -1083,7 +1118,7 @@ toggle.onclick=()=>{
   document.body.classList.toggle('mode-32',renderMode==='32');
   renderer.domElement.classList.toggle('pixel',renderMode!=='smooth');
   toggle.textContent=renderMode==='16'?'▦ 16-bit on':renderMode==='32'?'▦ 32-bit on':'▦ Smooth 3D';
-  toggle.setAttribute('aria-pressed',String(renderMode!=='smooth'));refreshWallTextures();drawTravelBoard(boardPins,true);resize();window.Anthology.refreshPhoto?.();
+  toggle.setAttribute('aria-pressed',String(renderMode!=='smooth'));refreshWallTextures();drawTravelBoard(boardPins,true);if(activeScreen)updateScreens(activeScreen,collections[activeScreen]?.find(e=>e.id===screenSelections[activeScreen]?.entryId),collections[activeScreen]?.length||0);resize();window.Anthology.refreshPhoto?.();
 };
 const clock=new T.Clock();
 renderer.setAnimationLoop(()=>{const dt=Math.min(.05,clock.getDelta()),t=motion?1:1-Math.exp(-dt*7);cam.position.lerp(goalPos,t);if(Math.abs(cam.fov-goalFov)>.01){cam.fov+=t*(goalFov-cam.fov);cam.updateProjectionMatrix();}look.lerp(goalLook,t);cam.up.lerp(goalUp,t).normalize();cam.lookAt(look);
