@@ -11,7 +11,7 @@ try{renderer=new T.WebGLRenderer({antialias:false,alpha:false,powerPreference:'l
 if(renderer){
 const scene=new T.Scene();scene.background=new T.Color('#46372e');
 const cam=new T.PerspectiveCamera(56,16/9,.03,30);
-const homePos=V(0,2.19,1.42),homeLook=V(0,1.91,-1.02);
+const homePos=V(0,2.19,2.12),homeLook=V(0,1.91,-1.02);
 const fullViewport=document.body.classList.contains('viewport-fit');
 let homeActive=true,viewYaw=0,viewPitch=0;
 const baseFov=56,baseAspect=16/9;
