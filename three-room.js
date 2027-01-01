@@ -267,7 +267,7 @@ const scrap=group(scene,1.54,deskY+.013,-.88);scrap.rotation.y=-.28;box(scrap,.1
 // Single clamp and genuinely articulated monitor arms.
 box(scene,.32,.055,.24,.94,deskY+.03,-1.63,dark);bar(scene,V(.94,deskY+.06,-1.63),V(.94,2.20,-1.63),.045,metal);
 const joint=(a,b,c)=>{bar(scene,a,b,.048,dark);bar(scene,b,c,.048,dark);sphere(scene,.067,...b.toArray(),metal);};
-joint(V(.94,1.77,-1.63),V(.24,1.50,-1.52),V(-.2,1.95,-1.25));joint(V(.94,2.03,-1.63),V(1.21,2.04,-1.43),V(1.51,2.03,-1.25));
+joint(V(.94,1.77,-1.63),V(.24,1.50,-1.52),V(-.2,1.95,-1.25));joint(V(.94,2.03,-1.63),V(1.21,2.04,-1.43),V(1.60,1.98,-1.18));
 const screenTex={};let monitorFocus=null,objectFocus=null;const monitorInterface=document.getElementById("monitorInterface"),objectInterface=document.getElementById('objectInterface');
 function monitor(name,x,y,z,w,h,angle){
   const g=group(scene,x,y,z);g.rotation.y=angle;mark(g,name==='main'?'games':'movies');
@@ -275,7 +275,7 @@ function monitor(name,x,y,z,w,h,angle){
   const screenMaterial=new T.MeshBasicMaterial({color:'#101c20'});plane(g,w,h,0,0,.084,screenMaterial);screenTex[name]={material:screenMaterial,w,h,group:g};
   sphere(g,.013,w*.45,-h/2-.023,.067,mat('#6f9c6a',.55,0,{emissive:'#284827'}));return g;
 }
-const mainMonitor=monitor('main',-.22,1.91,-1.20,2.42,1.36,.015),portraitMonitor=monitor('portrait',1.51,1.96,-1.20,.85,1.54,.015);
+const mainMonitor=monitor('main',-.22,1.91,-1.20,2.42,1.36,.015),portraitMonitor=monitor('portrait',1.57,1.98,-1.08,.94,1.64,-Math.PI/12);
 // Slim monitor-mounted front/rear light bar, inspired by dual-illumination
 // ScreenBar Halo designs rather than a freestanding lamp.
 const screenBar=group(mainMonitor,0,.772,.035);
@@ -300,7 +300,7 @@ function toggleAllLights(){
  const any=barOn||!room.classList.contains('is-dark')||allLightOn;const next=!any;
  if(next!==!room.classList.contains('is-dark'))window.Anthology.toggleLamp();
  if(barOn!==next)switchBar();
- allLightOn=next;wallArtTextures.forEach(r=>{if(r.crop&&r.material.emissive)r.material.emissiveIntensity=next?.22:0;});warmBias.intensity=next?3.5:0;underShelf.intensity=next?3.8:0;rightWash.intensity=next?9:0;rightFill.intensity=next?5:0;ambient.intensity=next?.78:.28;mainLight.intensity=next?.47:.13;bounce.intensity=next?5:1.2;
+ allLightOn=next;smiskiMaterial.emissiveIntensity=next?.14:.48;wallArtTextures.forEach(r=>{if(r.crop&&r.material.emissive)r.material.emissiveIntensity=next?.22:0;});warmBias.intensity=next?3.5:0;underShelf.intensity=next?3.8:0;rightWash.intensity=next?9:0;rightFill.intensity=next?5:0;ambient.intensity=next?.78:.28;mainLight.intensity=next?.47:.13;bounce.intensity=next?5:1.2;
  const b=document.getElementById('lampToggle');b.textContent=next?'☀ Lights on':'☾ Lights off';b.setAttribute('aria-pressed',String(next));
 }
 const deck=mark(group(scene,-.25,deskY+.105,-1.12),'movies');box(deck,1.88,.21,.53,0,0,0,dark);box(deck,1.85,.17,.016,0,0,.273,black);box(deck,.76,.067,.019,-.44,.022,.284,metal);box(deck,.75,.065,.019,.47,.022,.284,dark);frontLabel(deck,.56,.055,.47,.023,.296,'DVD VIDEO','#141d20','');frontLabel(deck,.53,.043,-.44,-.057,.296,'00:00','#26392f','');for(let i=0;i<4;i++)box(deck,.063,.026,.025,.42+i*.105,-.057,.291,metal);
@@ -357,6 +357,54 @@ function picture(x,y,w,h,index){
  }
  return g;
 }
+// Small glow-in-the-dark Smiski-inspired desk figures, sculpted to match
+// the reference's poses with round heads and soft, tiny limbs.
+const smiskiMaterial=mat('#c5d4a0',.90,0,{emissive:'#99bb65',emissiveIntensity:.14});
+const smiskiFace=mat('#66734f',.92);
+function smiski(kind,x,z,yaw=0){
+ const g=group(scene,x,deskY,z);g.rotation.y=yaw;
+ const body=(x,y,z,sx,sy,sz)=>sphere(g,1,x,y,z,smiskiMaterial,sx,sy,sz);
+ const limb=(a,b,r=.011)=>{
+   const d=V(...b).sub(V(...a));const c=mesh(g,new T.CapsuleGeometry(r,Math.max(.001,d.length()-2*r),5,9),smiskiMaterial,...V(...a).add(V(...b)).multiplyScalar(.5).toArray());c.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());
+ };
+ const face=(x,y,z,turn=0,tilt=0)=>{
+   const h=group(g,x,y,z);h.rotation.y=turn;h.rotation.z=tilt;
+   sphere(h,1,0,0,0,smiskiMaterial,.036,.037,.034);
+   for(const side of [-1,1])sphere(h,.0036,side*.012,.004,.032,smiskiFace,1,1,.48);
+   sphere(h,.003,0,-.012,.033,smiskiFace,1,.68,.42);
+ };
+ if(kind==='lay'){
+   body(.018,.029,0,.058,.023,.027);face(-.054,.038,.013,-.10,.22);
+   limb([-.01,.032,.020],[-.041,.012,.039]);limb([-.041,.012,.039],[-.072,.011,.031]);
+   limb([.061,.027,-.013],[.101,.014,-.018]);limb([.061,.027,.013],[.096,.016,.024]);
+ }else if(kind==='push'){
+   const torso=body(-.010,.088,0,.027,.045,.022);torso.rotation.z=-.28;
+   face(.008,.148,0,.37,-.10);
+   limb([-.022,.065,-.013],[-.049,.027,-.015]);limb([-.049,.027,-.015],[-.060,.010,.002]);
+   limb([-.006,.064,.014],[.006,.027,.019]);limb([.006,.027,.019],[.025,.010,.024]);
+   limb([.009,.107,-.018],[.046,.122,-.020]);limb([.046,.122,-.020],[.067,.139,-.019]);
+   limb([.009,.105,.018],[.046,.115,.030]);limb([.046,.115,.030],[.067,.135,.031]);
+ }else if(kind==='sit'){
+   body(0,.053,-.008,.027,.037,.022);face(0,.107,-.005,.02,-.12);
+   limb([-.015,.045,0],[-.029,.015,.024]);limb([.015,.045,0],[.029,.015,.024]);
+   limb([-.024,.069,0],[-.031,.031,.013]);limb([.024,.069,0],[.031,.031,.013]);
+ }else if(kind==='peek'){
+   body(0,.064,0,.026,.037,.022);face(.006,.115,0,-.23,.12);
+   limb([-.016,.047,0],[-.026,.011,.010]);limb([.018,.047,0],[.026,.011,.010]);
+   limb([-.02,.080,0],[-.024,.044,.017]);limb([.021,.08,0],[.038,.057,.020]);
+ }else{
+   body(0,.092,0,.026,.039,.022);face(0,.146,0,.12,-.09);
+   limb([-.013,.064,0],[-.018,.010,.005]);limb([.013,.064,0],[.021,.010,.005]);
+   limb([-.022,.108,0],[-.032,.071,.005]);limb([.022,.108,0],[.033,.080,.018]);
+ }
+ return g;
+}
+const recliningSmiski=smiski('lay',-2.66,-1.23,.34);
+const pushingSmiski=smiski('push',-3.00,-1.22,-.12);
+const sittingSmiski=smiski('sit',-.74,-.748,.17);
+const peekingSmiski=smiski('peek',1.84,-.77,-.43);
+const tinySmiski=smiski('stand',-1.31,-1.13,.18);
+sittingSmiski.scale.setScalar(.88);tinySmiski.scale.setScalar(.83);peekingSmiski.scale.setScalar(.85);
 const pictures=[picture(2.70,2.69,.63,.46,0),picture(3.43,2.45,.56,.42,1),picture(2.89,2.08,.48,.62,2)];
 for(const k of Object.keys(mediaMeshes))contents[k]=group();
 function discard(g){for(const m of [...g.children]){g.remove(m);m.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material?.userData?.owned){o.material.map?.dispose();o.material.dispose();}});}for(let i=clickable.length-1;i>=0;i--)if(clickable[i].userData.entry&&clickable[i].userData.media===g.userData.category)clickable.splice(i,1);}
@@ -398,7 +446,8 @@ function drawEntries(data){if(typeof clearHover==='function')clearHover();Object
       g.rotation.y=(film?Math.PI/4:-Math.PI/4)+(i*13%9-4)*.025; // front spine turns toward the seated viewer
       height+=h;mark(g,k,e.id);mediaMeshes[k].push(g);
     });
-    if(entries.length>max){const g=group(contents[k],x,deskY+height+.055,z);g.rotation.y=film?Math.PI/4:-Math.PI/4;box(g,.30,.075,.065,0,0,0,dark);frontLabel(g,.27,.06,0,0,.035,'+'+(entries.length-max)+' more','#182c34');mark(g,k);}
+    if(film){recliningSmiski.position.y=deskY+height+.008;recliningSmiski.position.x=x;recliningSmiski.position.z=z+.045;}
+    if(entries.length>max){const g=group(contents[k],x,deskY+height+.055,z+(film?-.10:0));g.rotation.y=film?Math.PI/4:-Math.PI/4;box(g,.30,.075,.065,0,0,0,dark);frontLabel(g,.27,.06,0,0,.035,'+'+(entries.length-max)+' more','#182c34');mark(g,k);}
   }
 
 }
@@ -462,7 +511,7 @@ function alignObject(){
   Object.assign(objectInterface.style,{left:x+'px',top:y+'px',width:width+'px',height:height+'px'});
   objectInterface.classList.toggle('ready',propProgress>.94&&cam.position.distanceTo(goalPos)<.07&&look.distanceTo(goalLook)<.04&&cam.up.distanceTo(goalUp)<.08);
 }
-const targets={books:[V(-1.63,2.48,1.75),V(-1.70,2.40,-1.72)],music:[V(-2.0,1.65,1.12),V(-2.03,1.48,-1.10)],movies:[V(.75,1.98,2.05),V(.63,1.89,-1.16)],games:[V(.04,2.10,2.08),V(-.20,1.90,-1.18)],art:[V(-1.94,2.90,1.45),V(-1.94,2.90,-2.0)]};
+const targets={books:[V(-1.63,2.48,1.75),V(-1.70,2.40,-1.72)],music:[V(-2.0,1.65,1.12),V(-2.03,1.48,-1.10)],movies:[V(.75,1.98,2.05),V(1.55,1.98,-1.08)],games:[V(.04,2.10,2.08),V(-.20,1.90,-1.18)],art:[V(-1.94,2.90,1.45),V(-1.94,2.90,-2.0)]};
 function focusNote(kind,action){
  clearTimeout(focusTimer);clearTimeout(focusFollow);const item=kind==='stats'?statsNote:queueNotes[kind]?.g||notebook;const p=item.position;
  goalUp=V(0,1,0);goalPos=V(p.x,1.80,1.28);goalLook=V(p.x,1.0,p.z);
