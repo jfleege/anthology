@@ -12,6 +12,30 @@ if(renderer){
 const scene=new T.Scene();scene.background=new T.Color('#46372e');
 const cam=new T.PerspectiveCamera(56,16/9,.03,30);
 const homePos=V(0,2.10,3.12),homeLook=V(0,1.73,-1.02);
+const fullViewport=document.body.classList.contains('viewport-fit');
+let homeActive=true,viewYaw=0,viewPitch=0;
+const baseFov=56,baseAspect=16/9;
+function homeFraming(aspect){
+  if(!fullViewport)return {pos:homePos.clone(),fov:baseFov};
+  const required=2*Math.atan(Math.tan(baseFov*Math.PI/360)*baseAspect/Math.max(.25,aspect))*180/Math.PI;
+  const fov=Math.max(baseFov,Math.min(82,required));
+  const extra=required>82?Math.min(3.6,(Math.tan(required*Math.PI/360)/Math.tan(fov*Math.PI/360)-1)*3.4):0;
+  return {pos:homePos.clone().add(V(0,0,extra)),fov};
+}
+let goalFov=baseFov;
+function setHomeFraming(){
+  const frame=homeFraming(cam.aspect);goalPos=frame.pos;goalFov=frame.fov;
+  if(!fullViewport){goalLook=homeLook.clone();return;}
+  const direction=homeLook.clone().sub(goalPos);
+  const spherical=new T.Spherical().setFromVector3(direction);
+  // In a tall window the room otherwise sits a little low. Aim down just
+  // enough to balance the room's top and bottom surrounding space.
+  const balance=Math.min(.074,Math.max(0,1.35-cam.aspect)*.105);
+  spherical.theta+=viewYaw;
+  spherical.phi=T.MathUtils.clamp(spherical.phi+balance+viewPitch,.3,Math.PI-.3);
+  goalLook=goalPos.clone().add(V(0,0,0).setFromSpherical(spherical));
+}
+function leaveHome(){homeActive=false;goalFov=baseFov;}
 let look=homeLook.clone(),goalPos=homePos.clone(),goalLook=homeLook.clone(),goalUp=V(0,1,0),renderMode='32',focusTimer=null;
 cam.position.copy(homePos);cam.lookAt(look);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -44,6 +68,7 @@ const bounce=new T.PointLight('#8cb0bf',5,11,2);bounce.position.set(5,3.4,4);sce
 const wall=mat('#b58b6e',.97),floor=mat('#615044');
 box(scene,12,5,.16,0,2.2,-2.27,wall);box(scene,12,.15,11,0,-.075,0,floor);
 box(scene,.15,5,7,-5.2,2.1,.8,mat('#a4775e'));box(scene,.15,5,7,5.2,2.1,.8,mat('#a4775e'));
+if(fullViewport){box(scene,20,.12,22,0,-.18,3,floor,false);box(scene,12,.12,15,0,4.70,3,mat('#82624d'),false);box(scene,.15,5,11,-5.2,2.1,7.8,mat('#a4775e'),false);box(scene,.15,5,11,5.2,2.1,7.8,mat('#a4775e'),false);}
 // Worn woven rug beneath the chair: muted terracotta, olive and cream
 // with a small repeating geometric border and visible short fringe.
 const rug=group(scene,-.20,.012,.91);rug.rotation.y=-.025;rug.scale.set(1.20,1,1);
@@ -488,11 +513,11 @@ function popProp(category,entry){
   selectedProp.position.copy(selectedProp.userData.start);
 }
 function zoomObject(category,entry){
-  clearTimeout(focusTimer);clearTimeout(focusFollow);monitorFocus=null;monitorInterface.hidden=true;monitorInterface.classList.remove('ready');
+  leaveHome();clearTimeout(focusTimer);clearTimeout(focusFollow);monitorFocus=null;monitorInterface.hidden=true;monitorInterface.classList.remove('ready');
   objectFocus=category;objectInterface.hidden=false;objectInterface.classList.remove('ready');
   const pair=targets[category];goalPos=pair[0].clone();goalLook=pair[1].clone();goalUp=V(0,1,0);
   popProp(category,entry);
-  const continueZoom=()=>{const width=category==='books'?.56:.54,depth=category==='books'?.37:.30;const f=Math.tan(cam.fov*Math.PI/360);const height=Math.max(depth,width/cam.aspect)/(2*f*.85);
+  const continueZoom=()=>{const width=category==='books'?.56:.54,depth=category==='books'?.37:.30;const f=Math.tan(goalFov*Math.PI/360);const height=Math.max(depth,width/cam.aspect)/(2*f*.85);
     const end=selectedProp.userData.end;goalPos=V(end.x,end.y+.029+height,end.z+.001);goalLook=V(end.x,end.y+.029,end.z);goalUp=V(0,0,-1);
   };
   if(motion)continueZoom();else focusFollow=setTimeout(continueZoom,490);
@@ -510,22 +535,22 @@ function alignObject(){
 }
 const targets={books:[V(-1.63,2.48,1.75),V(-1.70,2.40,-1.72)],music:[V(-2.0,1.65,1.12),V(-2.03,1.48,-1.10)],movies:[V(.75,1.98,2.05),V(1.55,1.98,-1.08)],games:[V(.04,2.10,2.08),V(-.20,1.90,-1.18)],art:[V(-1.94,2.90,1.45),V(-1.94,2.90,-2.0)]};
 function focusNote(kind,action){
- clearTimeout(focusTimer);clearTimeout(focusFollow);const item=kind==='stats'?statsNote:queueNotes[kind]?.g||notebook;const p=item.position;
+ leaveHome();clearTimeout(focusTimer);clearTimeout(focusFollow);const item=kind==='stats'?statsNote:queueNotes[kind]?.g||notebook;const p=item.position;
  goalUp=V(0,1,0);goalPos=V(p.x,1.80,1.28);goalLook=V(p.x,1.0,p.z);
  const overhead=()=>{goalUp=V(0,0,-1);goalPos=V(p.x,1.85,p.z+.001);goalLook=V(p.x,p.y,p.z);};
  if(motion){overhead();action();}else{focusFollow=setTimeout(overhead,380);focusTimer=setTimeout(action,1040);}
 }
 function returnHome(){
   clearTimeout(focusTimer);clearTimeout(focusFollow);monitorFocus=null;objectFocus=null;monitorInterface.hidden=true;objectInterface.hidden=true;monitorInterface.classList.remove('ready');objectInterface.classList.remove('ready');
-  goalPos=homePos.clone();goalLook=homeLook.clone();goalUp=V(0,1,0);
+  homeActive=true;setHomeFraming();goalUp=V(0,1,0);
 }
 function zoomMonitor(category,entry,count){
-  clearTimeout(focusTimer);clearTimeout(focusFollow);
+  leaveHome();clearTimeout(focusTimer);clearTimeout(focusFollow);
   updateScreens(category,entry,count);
   objectFocus=null;objectInterface.hidden=true;objectInterface.classList.remove('ready');goalUp=V(0,1,0);const name=category==='games'?'main':'portrait';const info=screenTex[name];
   monitorFocus=name;monitorInterface.hidden=false;monitorInterface.classList.remove('ready');
   // Align the camera to the actual display's normal, then fill the viewport.
-  const v=Math.tan(cam.fov*Math.PI/360), fit=Math.max(info.h,info.w/cam.aspect)/(2*v*0.86);
+  const v=Math.tan(goalFov*Math.PI/360), fit=Math.max(info.h,info.w/cam.aspect)/(2*v*0.86);
   info.group.updateWorldMatrix(true,false);
   goalPos=info.group.localToWorld(V(0,0,fit+.084));goalLook=info.group.localToWorld(V(0,0,.084));
 }
@@ -540,7 +565,7 @@ function alignMonitor(){
   monitorInterface.classList.toggle('ready',cam.position.distanceTo(goalPos)<.09&&look.distanceTo(goalLook)<.06);
 }
 function focus(category,id,action){
-  const pair=targets[category];if(!pair){action();return;}clearTimeout(focusTimer);clearTimeout(focusFollow);
+  leaveHome();const pair=targets[category];if(!pair){action();return;}clearTimeout(focusTimer);clearTimeout(focusFollow);
   const entry=(collections[category]||[]).find(e=>e.id===id)||(collections[category]||[])[0];goalUp=V(0,1,0);goalPos=pair[0].clone();goalLook=pair[1].clone();if(category==='books'||category==='music')popProp(category,entry);
   if(['movies','games'].includes(category))updateScreens(category,entry,(collections[category]||[]).length);
   if(entry&&['books','music'].includes(category)&&!motion){
@@ -549,13 +574,44 @@ function focus(category,id,action){
     focusTimer=setTimeout(action,1260);
   }else focusTimer=setTimeout(action,motion?0:660);
 }
-const ray=new T.Raycaster();renderer.domElement.addEventListener('pointerup',ev=>{clearHover();const rect=renderer.domElement.getBoundingClientRect();ray.setFromCamera(new T.Vector2((ev.clientX-rect.left)/rect.width*2-1,-(ev.clientY-rect.top)/rect.height*2+1),cam);const hits=ray.intersectObjects(clickable,true);for(const h of hits){let o=h.object;while(o&&!o.userData.media&&!o.userData.action)o=o.parent;if(!o)continue;if(o.userData.action==='lamp'){window.Anthology.toggleLamp();return;}if(o.userData.action==='barlight'){switchBar();return;}if(o.userData.action==='log'){window.Anthology.openLog();return;}if(o.userData.action==='queue'){window.Anthology.openQueue(o.userData.queue);return;}if(o.userData.action==='stats'){window.Anthology.openStats();return;}if(o.userData.action==='photo'){const p=pictures[o.userData.photo].position;goalPos=V(p.x,p.y,.15);goalLook=p.clone();setTimeout(()=>window.Anthology.openPhoto(o.userData.photo),motion?0:580);return;}window.Anthology.selectObject(o.userData.media,o.userData.entry);return;}});
+const ray=new T.Raycaster();
+let dragState=null;
+function resetView(){viewYaw=0;viewPitch=0;if(!homeActive)returnHome();else setHomeFraming();}
+renderer.domElement.addEventListener('pointerdown',ev=>{
+  if(!fullViewport||!homeActive||ev.button!==0||!ev.isPrimary)return;
+  dragState={id:ev.pointerId,x:ev.clientX,y:ev.clientY,yaw:viewYaw,pitch:viewPitch,active:false};
+});
+function dragMove(ev){
+  if(!dragState||dragState.id!==ev.pointerId||!homeActive)return false;
+  const dx=ev.clientX-dragState.x,dy=ev.clientY-dragState.y;
+  if(!dragState.active&&Math.hypot(dx,dy)<7)return false;
+  if(!dragState.active){
+    dragState.active=true;clearHover();
+    try{renderer.domElement.setPointerCapture(ev.pointerId);}catch{}
+    renderer.domElement.style.cursor='grabbing';
+  }
+  const scale=1.15/Math.max(350,Math.min(room.clientWidth,room.clientHeight));
+  viewYaw=T.MathUtils.clamp(dragState.yaw+dx*scale,-.33,.33);
+  viewPitch=T.MathUtils.clamp(dragState.pitch-dy*scale,-.17,.17);
+  setHomeFraming();return true;
+}
+function endDrag(ev){
+  if(!dragState||dragState.id!==ev.pointerId)return false;
+  const dragged=dragState.active;dragState=null;
+  if(renderer.domElement.hasPointerCapture(ev.pointerId))renderer.domElement.releasePointerCapture(ev.pointerId);
+  if(dragged)renderer.domElement.style.cursor='grab';
+  return dragged;
+}
+renderer.domElement.addEventListener('pointercancel',endDrag);
+renderer.domElement.addEventListener('lostpointercapture',endDrag);
+renderer.domElement.addEventListener('keydown',ev=>{if(fullViewport&&homeActive&&ev.key==='Home'){ev.preventDefault();resetView();}});
+renderer.domElement.addEventListener('pointerup',ev=>{if(endDrag(ev))return;clearHover();const rect=renderer.domElement.getBoundingClientRect();ray.setFromCamera(new T.Vector2((ev.clientX-rect.left)/rect.width*2-1,-(ev.clientY-rect.top)/rect.height*2+1),cam);const hits=ray.intersectObjects(clickable,true);for(const h of hits){let o=h.object;while(o&&!o.userData.media&&!o.userData.action)o=o.parent;if(!o)continue;if(o.userData.action==='lamp'){window.Anthology.toggleLamp();return;}if(o.userData.action==='barlight'){switchBar();return;}if(o.userData.action==='log'){window.Anthology.openLog();return;}if(o.userData.action==='queue'){window.Anthology.openQueue(o.userData.queue);return;}if(o.userData.action==='stats'){window.Anthology.openStats();return;}if(o.userData.action==='photo'){leaveHome();const p=pictures[o.userData.photo].position;goalPos=V(p.x,p.y,.15);goalLook=p.clone();setTimeout(()=>window.Anthology.openPhoto(o.userData.photo),motion?0:580);return;}window.Anthology.selectObject(o.userData.media,o.userData.entry);return;}});
 let hovered=null,hoverMaterials=[];
 const mediaHint=document.createElement('div');mediaHint.className='media-hint';mediaHint.hidden=true;room.append(mediaHint);
 const names={books:'Bookshelf',movies:'Film / TV',music:'CD collection',games:'Game library',art:'Art collection'};
 function clearHover(){
   for(const [object,original,clone] of hoverMaterials){object.material=original;clone.dispose();}
-  hoverMaterials=[];hovered=null;mediaHint.hidden=true;renderer.domElement.style.cursor='default';
+  hoverMaterials=[];hovered=null;mediaHint.hidden=true;renderer.domElement.style.cursor=fullViewport&&homeActive?'grab':'default';
 }
 function applyHover(target){
   if(target===hovered)return;clearHover();if(!target)return;hovered=target;
@@ -570,15 +626,16 @@ function applyHover(target){
   mediaHint.hidden=false;renderer.domElement.style.cursor='pointer';
 }
 renderer.domElement.addEventListener('pointermove',ev=>{
+  if(dragMove(ev))return;
   const r=renderer.domElement.getBoundingClientRect();ray.setFromCamera(new T.Vector2((ev.clientX-r.x)/r.width*2-1,-(ev.clientY-r.y)/r.height*2+1),cam);
   const hits=ray.intersectObjects(clickable,true);let target=null;
   for(const hit of hits){let o=hit.object;while(o&&!o.userData.media&&!o.userData.action)o=o.parent;if(o){target=o;break;}}
   applyHover(target);if(target){mediaHint.style.left=Math.max(8,Math.min(r.width-190,ev.clientX-r.left+14))+'px';mediaHint.style.top=Math.max(8,Math.min(r.height-38,ev.clientY-r.top+14))+'px';}
 });
-renderer.domElement.addEventListener('pointerleave',clearHover);
-function resize(){const w=room.clientWidth,h=room.clientHeight;if(!w||!h)return;cam.aspect=w/h;cam.updateProjectionMatrix();const scale=renderMode==='16'?Math.min(1,Math.max(480/w,.52)):renderMode==='32'?Math.min(1.35,Math.max(720/w,.85)):Math.min(devicePixelRatio,1.7);renderer.setSize(Math.round(w*scale),Math.round(h*scale),false);}
+renderer.domElement.addEventListener('pointerleave',()=>{if(!dragState?.active)clearHover();});
+function resize(){const w=room.clientWidth,h=room.clientHeight;if(!w||!h)return;cam.aspect=w/h;if(homeActive){setHomeFraming();}else if(monitorFocus){const info=screenTex[monitorFocus],v=Math.tan(goalFov*Math.PI/360),fit=Math.max(info.h,info.w/cam.aspect)/(2*v*.86);goalPos=info.group.localToWorld(V(0,0,fit+.084));goalLook=info.group.localToWorld(V(0,0,.084));}else if(objectFocus&&selectedProp&&goalUp.z<-.9){const width=objectFocus==='books'?.56:.54,depth=objectFocus==='books'?.37:.30,height=Math.max(depth,width/cam.aspect)/(2*Math.tan(goalFov*Math.PI/360)*.85),end=selectedProp.userData.end;goalPos=V(end.x,end.y+.029+height,end.z+.001);goalLook=V(end.x,end.y+.029,end.z);}cam.updateProjectionMatrix();const scale=renderMode==='16'?Math.min(1,Math.max(480/w,.52)):renderMode==='32'?Math.min(1.35,Math.max(720/w,.85)):Math.min(devicePixelRatio,1.7);renderer.setSize(Math.round(w*scale),Math.round(h*scale),false);}
 new ResizeObserver(resize).observe(room);resize();
-const toggle=document.createElement('button');toggle.textContent='▦ 32-bit on';toggle.id='pixelToggle';toggle.setAttribute('aria-pressed','true');document.querySelector('#roomMenuPanel').prepend(toggle);const barButton=document.createElement('button');barButton.id='barToggle';barButton.textContent='▰ Bar on';barButton.setAttribute('aria-label','Toggle monitor light bar');barButton.setAttribute('aria-pressed','true');barButton.onclick=switchBar;barButton.hidden=true;
+const toggle=document.createElement('button');toggle.textContent='▦ 32-bit on';toggle.id='pixelToggle';toggle.setAttribute('aria-pressed','true');document.querySelector('#roomMenuPanel').prepend(toggle);if(fullViewport){const centerButton=document.createElement('button');centerButton.textContent='⌖ Center view';centerButton.id='centerView';centerButton.setAttribute('aria-label','Center room camera');centerButton.onclick=()=>{resetView();document.querySelector('#roomMenu').open=false;};document.querySelector('#roomMenuPanel').append(centerButton);}const barButton=document.createElement('button');barButton.id='barToggle';barButton.textContent='▰ Bar on';barButton.setAttribute('aria-label','Toggle monitor light bar');barButton.setAttribute('aria-pressed','true');barButton.onclick=switchBar;barButton.hidden=true;
 document.body.classList.add('pixel-mode','mode-32');
 toggle.setAttribute('aria-label','Cycle 16-bit, 32-bit, and smooth 3D render styles');
 toggle.onclick=()=>{
@@ -590,7 +647,7 @@ toggle.onclick=()=>{
   toggle.setAttribute('aria-pressed',String(renderMode!=='smooth'));refreshWallTextures();resize();window.Anthology.refreshPhoto?.();
 };
 const clock=new T.Clock();
-renderer.setAnimationLoop(()=>{const dt=Math.min(.05,clock.getDelta()),t=motion?1:1-Math.exp(-dt*7);cam.position.lerp(goalPos,t);look.lerp(goalLook,t);cam.up.lerp(goalUp,t).normalize();cam.lookAt(look);
+renderer.setAnimationLoop(()=>{const dt=Math.min(.05,clock.getDelta()),t=motion?1:1-Math.exp(-dt*7);cam.position.lerp(goalPos,t);if(Math.abs(cam.fov-goalFov)>.01){cam.fov+=t*(goalFov-cam.fov);cam.updateProjectionMatrix();}look.lerp(goalLook,t);cam.up.lerp(goalUp,t).normalize();cam.lookAt(look);
   const now=!room.classList.contains('is-dark');if(now!==lightOn){lightOn=now;dogBounce.intensity=now?1.25:.18;taskLight.intensity=now?42:0;lampWash.intensity=now?11:0;glowing.color.set(now?'#ffd28a':'#453b2f');orangeShell.emissiveIntensity=now?.46:0;}
   if(selectedProp){propProgress=Math.min(1,propProgress+dt*1.65);let t=motion?1:propProgress*propProgress*(3-2*propProgress);selectedProp.position.lerpVectors(selectedProp.userData.start,selectedProp.userData.end,t);selectedProp.position.y+=Math.sin(t*Math.PI)*.48;if(bookOpen){bookOpen.left.rotation.z=(1-t)*1.35;bookOpen.right.rotation.z=-(1-t)*1.35;}}
   animateSteam(clock.elapsedTime);deskDog.update(clock.elapsedTime);renderer.render(scene,cam);alignMonitor();alignObject();

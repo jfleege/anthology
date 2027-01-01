@@ -13,6 +13,7 @@
   <script type="module" src="three-room.js"></script>
 </head>
 <body>
+  <script>if(new URLSearchParams(location.search).get("view")!=="framed")document.body.classList.add("viewport-fit");</script>
   <header class="topbar">
     <a class="wordmark" href="./" aria-label="Anthology home"><span class="mark">a<span></span></span><span>anthology<span class="dot">.</span></span></a>
     <div class="edition"><span class="live-dot"></span> THE PERSONAL COLLECTION <span class="edition-divider">/</span> <span id="currentYear"></span></div>
