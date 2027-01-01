@@ -191,3 +191,12 @@ background:repeating-radial-gradient(circle at center,#a0b0a54b 0 2px,transparen
  #entryDialog.desk-paper .rating-input button{padding:3px;font-size:20px}
  #entryDialog.desk-paper .rating-input button.clear-rating{font-size:10px}
 }
+
+/* The dial blossoms outward one control at a time along a quarter-circle. */
+.room-menu-panel{display:block;position:absolute;right:17px;bottom:17px;width:0;height:0;padding:0;background:none;border:0;border-radius:0;box-shadow:none}
+.room-menu[open] .room-menu-panel button{--x:-83px;--y:0px;--delay:0ms;position:absolute;left:0;top:0;width:max-content;min-width:84px;min-height:31px;border-radius:18px;background:#26251fee;color:#f6d9a2;border:1px solid #c293586c;box-shadow:0 4px 14px #0007;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y)));animation:dial-bloom .34s cubic-bezier(.22,.78,.32,1.2) both;animation-delay:var(--delay)}
+.room-menu[open] .room-menu-panel button:nth-child(2){--x:-98px;--y:-36px;--delay:35ms}
+.room-menu[open] .room-menu-panel button:nth-child(3){--x:-76px;--y:-72px;--delay:70ms}
+.room-menu[open] .room-menu-panel button:nth-child(4){--x:-37px;--y:-108px;--delay:105ms}
+.room-menu[open] .room-menu-panel button:hover{background:#76512d;color:#fff1d4;border-color:#f3b86f}
+@keyframes dial-bloom{from{opacity:0;transform:translate(-50%,-50%) scale(.35)}to{opacity:1;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) scale(1)}}

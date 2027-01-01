@@ -58,20 +58,21 @@ for(const x of [-3.25,3.25]){box(scene,.11,.84,.12,x,.42,.18,dark);box(scene,.11
 function shelf(x,y,w){const g=group(scene,x,y,-1.85);box(g,w,.10,.64,0,0,0,shelfMat);for(const i of [-1,1])box(g,.09,.23,.08,i*(w*.36),-.13,-.22,dark);mark(g,'books');return g;}
 const shelves=[shelf(-2.05,2.50,2.95),shelf(1.38,3.13,3.13)];
 // Vintage orange dome lamp: weighted base, slim upright brass stem and curved neck.
-const lamp=group(scene,-3.73,0,-.86),lampMetal=mat('#a77a48',.43,.52),lampBase=mat('#805339',.64,.16);
+const lamp=group(scene,-3.73,0,-1.18),lampMetal=mat('#a77a48',.43,.52),lampBase=mat('#805339',.64,.16);lamp.rotation.y=-.54;
 cyl(lamp,.145,.17,.045,0,.024,0,lampBase,32);cyl(lamp,.126,.139,.018,0,.054,0,lampMetal,32);
-bar(lamp,V(0,.062,0),V(0,1.80,0),.012,lampMetal);
-for(const y of [.36,.79,1.23,1.70])cyl(lamp,.021,.021,.023,0,y,0,lampMetal,16);
-const neck=new T.CubicBezierCurve3(V(0,1.80,0),V(0,2.06,0),V(.32,2.16,0),V(.69,2.16,0));
-mesh(lamp,new T.TubeGeometry(neck,32,.012,10,false),lampMetal,0,0,0);
-bar(lamp,V(.67,2.16,0),V(.67,2.08,0),.012,lampMetal);
-const shade=group(lamp,.67,2.02,0),orangeShell=mat('#e97b21',.32,.07,{emissive:'#d55008',emissiveIntensity:.46,side:T.DoubleSide});
+bar(lamp,V(0,.062,0),V(0,2.10,0),.014,lampMetal);
+for(const y of [.38,.86,1.40,1.95])cyl(lamp,.021,.021,.023,0,y,0,lampMetal,16);
+const neck=new T.CubicBezierCurve3(V(0,2.10,0),V(0,2.56,.02),V(.70,2.65,.13),V(1.58,2.65,.18));
+mesh(lamp,new T.TubeGeometry(neck,36,.014,10,false),lampMetal,0,0,0);
+bar(lamp,V(1.56,2.65,.18),V(1.56,2.55,.18),.012,lampMetal);
+const shade=group(lamp,1.56,2.43,.18),orangeShell=mat('#e97b21',.32,.07,{emissive:'#d55008',emissiveIntensity:.46,side:T.DoubleSide});
+shade.scale.set(2.12,1.80,2.12);shade.rotation.x=-.26;shade.rotation.z=.15;
 const shadeProfile=[[.03,.09],[.075,.082],[.121,.057],[.151,.018],[.157,-.027],[.151,-.059],[.141,-.071],[.133,-.068],[.143,-.042],[.128,.017],[.07,.065],[.03,.074]].map(([x,y])=>new T.Vector2(x,y));
 mesh(shade,new T.LatheGeometry(shadeProfile,40),orangeShell,0,0,0);
 cyl(shade,.034,.034,.038,0,.097,0,lampMetal,20);
 const glowing=new T.MeshBasicMaterial({color:'#ffd28a'});cyl(shade,.133,.133,.007,0,-.065,0,glowing,32);
-const taskLight=new T.SpotLight('#ff952f',29,4.5,Math.PI/3,.85,1.65);taskLight.position.set(-3.06,1.94,-.86);taskLight.target.position.set(-2.75,.92,-.36);scene.add(taskLight,taskLight.target);
-const lampWash=new T.PointLight('#ff8427',9,2.7,1.65);lampWash.position.set(-3.06,1.88,-1.03);scene.add(lampWash);
+const taskLight=new T.SpotLight('#ff952f',42,4.5,Math.PI/3,.85,1.65);taskLight.position.set(-2.49,2.30,-.22);taskLight.target.position.set(-2.48,.92,.03);scene.add(taskLight,taskLight.target);
+const lampWash=new T.PointLight('#ff8427',11,2.7,1.65);lampWash.position.set(-2.49,2.24,-.42);scene.add(lampWash);
 lamp.userData.action='lamp';clickable.push(lamp);
 const plant=group(scene,2.75,3.19,-1.76);
 const clay=mat('#9d7c57',.91);cyl(plant,.20,.145,.25,0,.125,0,clay);const potRim=mesh(plant,new T.TorusGeometry(.189,.026,6,24),mat('#b99d77'),0,.25,0);potRim.rotation.x=Math.PI/2;cyl(plant,.169,.169,.025,0,.255,0,mat('#3e3b2d'));
@@ -125,7 +126,7 @@ keyRows.forEach((row,r)=>{let cursor=-.80;row.forEach(([label,u])=>{
  if(label!=='')keyCap(label,cursor+unit*u/2,-.25+r*rowPitch+(r? .025:0),unit*u,label==='Esc'||label===' '?keyAccent:label.length>2||'↑←↓→'.includes(label)?keyMod:keyLight);
  cursor+=unit*u;
  });});
-const mouse=group(scene,1.06,deskY+.02,-.35);mouse.rotation.y=-.14;sphere(mouse,.17,0,.052,0,cream,.60,.36,1.08);box(mouse,.012,.028,.082,0,.104,-.02,dark);
+const mouse=group(scene,1.06,deskY+.02,-.35);mouse.rotation.y=.60;sphere(mouse,.17,0,.052,0,cream,.60,.36,1.08);box(mouse,.012,.028,.082,0,.104,-.02,dark);
 const notebook=group(scene,2.08,deskY+.018,.11);notebook.rotation.y=-.15;notebook.userData.action='log';clickable.push(notebook);box(notebook,.45,.028,.31,0,0,0,warm);box(notebook,.43,.02,.29,0,.025,0,paper);
 const notebookTexture=texture(384,256,(c,w,h)=>{c.fillStyle='#e2cda6';c.fillRect(0,0,w,h);c.fillStyle='#60523f';c.font='bold 37px Georgia';c.fillText('+ New entry',19,63);c.strokeStyle='#9a9b8977';for(let y=88;y<h;y+=29){c.beginPath();c.moveTo(18,y);c.lineTo(w-18,y);c.stroke();}});
 const notebookPage=plane(notebook,.42,.28,0,.036,0,new T.MeshStandardMaterial({map:notebookTexture,roughness:1}));notebookPage.rotation.x=-Math.PI/2;
@@ -177,7 +178,45 @@ let barOn=true;
 function switchBar(){barOn=!barOn;barDown.intensity=barOn?25:0;barRear.intensity=barOn?10.5:0;barEmit.color.set(barOn?'#ffc07c':'#242d2e');barBackEmit.color.set(barOn?'#f49a48':'#34302d');wallHalo.visible=barOn;const b=document.getElementById('barToggle');if(b){b.textContent=barOn?'▰ Bar on':'▰ Bar off';b.setAttribute('aria-pressed',String(barOn));}}
 const deck=mark(group(scene,-.25,deskY+.105,-1.12),'movies');box(deck,1.88,.21,.53,0,0,0,dark);box(deck,1.85,.17,.016,0,0,.273,black);box(deck,.76,.067,.019,-.44,.022,.284,metal);box(deck,.75,.065,.019,.47,.022,.284,dark);frontLabel(deck,.56,.055,.47,.023,.296,'DVD VIDEO','#141d20','');frontLabel(deck,.53,.043,-.44,-.057,.296,'00:00','#26392f','');for(let i=0;i<4;i++)box(deck,.063,.026,.025,.42+i*.105,-.057,.291,metal);
 const xbox=mark(group(scene,2.42,deskY+.45,-1.01),'games');box(xbox,.43,.90,.43,0,0,0,charcoal);for(let i=0;i<6;i++)for(let j=0;j<6;j++)cyl(xbox,.014,.014,.006,-.16+i*.063,.453,-.16+j*.062,black,8);box(xbox,.023,.37,.012,-.15,-.15,.223,black);sphere(xbox,.037,-.134,.34,.226,new T.MeshBasicMaterial({color:'#91b990'}),1,1,.2);
-const controller=mark(group(scene,2.80,deskY+.075,-.18),'games');controller.rotation.y=-.16;sphere(controller,.19,0,.006,0,dark,1.4,.37,.80);sphere(controller,.12,-.18,-.009,.10,dark,.6,.52,1.35);sphere(controller,.12,.18,-.009,.10,dark,.6,.52,1.35);for(const [x,z] of [[-.14,-.04],[.075,.052]]){cyl(controller,.047,.049,.036,x,.067,z,metal);cyl(controller,.036,.036,.012,x,.09,z,black);}for(let i=0;i<4;i++){let a=i*Math.PI/2;cyl(controller,.014,.014,.021,.17+Math.cos(a)*.037,.071,-.04+Math.sin(a)*.037,mat(['#9d6a57','#c3ae52','#5b8299','#75935b'][i]),10);}
+// Bevelled, recognisable Xbox-style wireless controller. Its face stays
+// detailed from above as well as from the chair.
+const controller=mark(group(scene,2.67,deskY+.020,-.34),'games');controller.rotation.y=-.20;
+const controllerShell=mat('#3c4142',.56,.08),controllerGrip=mat('#272d2e',.82),rubber=mat('#171d20',.86),trim=mat('#68716c',.62,.18);
+const outline=new T.Shape();
+outline.moveTo(-.22,.105);outline.bezierCurveTo(-.17,.155,-.08,.137,0,.116);outline.bezierCurveTo(.08,.137,.17,.155,.22,.105);
+outline.bezierCurveTo(.26,.077,.27,.012,.279,-.047);outline.bezierCurveTo(.29,-.109,.31,-.188,.267,-.213);outline.bezierCurveTo(.23,-.242,.192,-.208,.166,-.16);outline.lineTo(.105,-.084);
+outline.bezierCurveTo(.080,-.066,-.080,-.066,-.105,-.084);outline.lineTo(-.166,-.16);outline.bezierCurveTo(-.192,-.208,-.23,-.242,-.267,-.213);outline.bezierCurveTo(-.31,-.188,-.29,-.109,-.279,-.047);outline.bezierCurveTo(-.27,.012,-.26,.077,-.22,.105);
+const controllerGeometry=new T.ExtrudeGeometry(outline,{depth:.056,bevelEnabled:true,bevelThickness:.031,bevelSize:.028,bevelSegments:6,curveSegments:24});
+const shellPositions=controllerGeometry.attributes.position;
+for(let i=0;i<shellPositions.count;i++){const x=shellPositions.getX(i),y=shellPositions.getY(i),z=shellPositions.getZ(i);if(z>.048){const crown=Math.max(0,1-(x/.33)**2-(y/.26)**2);shellPositions.setZ(i,z+.019*crown*Math.min(1,(z-.048)/.039));}}
+controllerGeometry.computeVertexNormals();const body=mesh(controller,controllerGeometry,controllerShell,0,.040,0);body.rotation.x=-Math.PI/2;
+for(const sign of [-1,1]){
+ const grip=sphere(controller,.097,sign*.213,.061,.121,controllerGrip,.84,.77,1.31);grip.rotation.y=sign*.24;
+ const bumper=box(controller,.154,.035,.052,sign*.139,.093,-.124,controllerGrip);bumper.rotation.y=sign*.095;
+ const trigger=box(controller,.115,.043,.076,sign*.155,.047,-.151,trim);trigger.rotation.x=.15;trigger.rotation.y=sign*.12;
+}
+const controls=group(controller,0,.046,0);
+function stick(x,z){
+ cyl(controls,.052,.052,.012,x,.101,z,controllerGrip,28);
+ cyl(controls,.027,.030,.038,x,.120,z,rubber,20);
+ cyl(controls,.046,.040,.016,x,.146,z,trim,28);
+ cyl(controls,.039,.039,.005,x,.157,z,rubber,28);
+ const ring=mesh(controls,new T.TorusGeometry(.039,.003,6,28),trim,x,.159,z);ring.rotation.x=Math.PI/2;
+}
+stick(-.149,-.039);stick(.071,.059);
+const dpad=group(controls,-.068,.103,.055);cyl(dpad,.049,.049,.008,0,0,0,controllerGrip,24);
+box(dpad,.078,.010,.027,0,.009,0,trim);box(dpad,.027,.010,.078,0,.009,0,trim);
+for(const [x,z] of [[-.036,0],[.036,0],[0,-.036],[0,.036]])box(dpad,.008,.006,.008,x,.015,z,rubber);
+function controllerSymbol(label,color,x,y,z,w=.026){
+ const t=texture(64,64,(c,W,H)=>{c.clearRect(0,0,W,H);c.fillStyle=color;c.font='bold 42px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(label,W/2,H/2);});
+ const p=plane(controls,w,w,x,y,z,new T.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}));p.rotation.x=-Math.PI/2;
+}
+for(const [label,x,z,color] of [['Y',.175,-.079,'#e9c95f'],['X',.136,-.040,'#82b9df'],['B',.214,-.040,'#e07e72'],['A',.175,-.001,'#88c68b']]){
+ cyl(controls,.022,.022,.008,x,.102,z,controllerGrip,24);cyl(controls,.018,.018,.010,x,.111,z,mat('#32383a',.34),24);controllerSymbol(label,color,x,.117,z);
+}
+cyl(controls,.024,.024,.010,0,.103,-.075,mat('#c3c7bc',.55));controllerSymbol('X','#465e4f',0,.110,-.075,.032);
+for(const [x,label] of [[-.039,'▣'],[.039,'≡']]){cyl(controls,.011,.011,.008,x,.102,-.034,trim,16);controllerSymbol(label,'#242d2e',x,.108,-.034,.017);}
+box(controls,.038,.006,.018,0,.102,.016,controllerGrip);
 const rack=mark(group(scene,-2.03,deskY+.57,-1.15),'music');box(rack,.59,1.14,.055,0,0,-.223,dark);box(rack,.045,1.14,.48,-.285,0,0,dark);box(rack,.045,1.14,.48,.285,0,0,dark);box(rack,.59,.075,.48,0,.558,0,dark);box(rack,.62,.07,.50,0,-.585,0,dark);for(let i=0;i<16;i++)box(rack,.54,.014,.41,0,-.50+i*.064,.03,metal);box(rack,.055,1.04,.064,-.27,0,.24,metal);box(rack,.055,1.04,.064,.27,0,.24,metal);frontLabel(rack,.26,.046,0,.527,.264,'COMPACT DISC','#323432');
 // Frames from the vector interpretations, not the original photos.
 const photoArt=window.AnthologyWallArt||[];
@@ -370,7 +409,7 @@ toggle.onclick=()=>{
 };
 const clock=new T.Clock();
 renderer.setAnimationLoop(()=>{const dt=Math.min(.05,clock.getDelta()),t=motion?1:1-Math.exp(-dt*7);cam.position.lerp(goalPos,t);look.lerp(goalLook,t);cam.up.lerp(goalUp,t).normalize();cam.lookAt(look);
-  const now=!room.classList.contains('is-dark');if(now!==lightOn){lightOn=now;taskLight.intensity=now?29:0;lampWash.intensity=now?9:0;glowing.color.set(now?'#ffd28a':'#453b2f');orangeShell.emissiveIntensity=now?.46:0;}
+  const now=!room.classList.contains('is-dark');if(now!==lightOn){lightOn=now;taskLight.intensity=now?42:0;lampWash.intensity=now?11:0;glowing.color.set(now?'#ffd28a':'#453b2f');orangeShell.emissiveIntensity=now?.46:0;}
   if(selectedProp){propProgress=Math.min(1,propProgress+dt*1.65);let t=motion?1:propProgress*propProgress*(3-2*propProgress);selectedProp.position.lerpVectors(selectedProp.userData.start,selectedProp.userData.end,t);selectedProp.position.y+=Math.sin(t*Math.PI)*.48;if(bookOpen){bookOpen.left.rotation.z=(1-t)*1.35;bookOpen.right.rotation.z=-(1-t)*1.35;}}
   renderer.render(scene,cam);alignMonitor();alignObject();
 });
