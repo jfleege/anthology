@@ -46,12 +46,31 @@ box(scene,.15,5,7,-5.2,2.1,.8,mat('#a4775e'));box(scene,.15,5,7,5.2,2.1,.8,mat('
 const slats=group();box(slats,3.5,4.5,.055,2.45,2.25,-2.145,mat('#22201f'));
 for(let i=0;i<37;i++)box(slats,.065,4.5,.063,.72+i*.095,2.25,-2.09,mat(i%5===0?'#7a4b2d':i%3===0?'#a06c41':'#8b5b37',.77));
 box(slats,.025,4.5,.02,.70,2.25,-2.03,new T.MeshBasicMaterial({color:'#d69a55'}));
+// Rerender the art itself at a distinct native resolution, not merely
+// the room framebuffer. 16-bit uses a reduced RGB565 palette.
+const wallArtTextures=[];
+function paintWallTexture(record){
+ if(!record.image.complete||!record.image.naturalWidth)return;
+ const {material,image,ratio,type}=record;
+ const w=type==='photo'?(renderMode==='16'?48:renderMode==='32'?128:480):(renderMode==='16'?40:renderMode==='32'?108:480);
+ const h=Math.round(w*ratio);
+ const map=texture(w,h,(ctx,W,H)=>window.AnthologyArtRasterize(ctx,image,W,H,renderMode));
+ if(renderMode==='smooth'){map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;}
+ else{map.magFilter=T.NearestFilter;map.minFilter=T.NearestFilter;map.generateMipmaps=false;}
+ material.map?.dispose();material.map=map;material.color.set('#ffffff');material.needsUpdate=true;
+}
+function registerWallTexture(material,svg,ratio,type){
+ const image=new Image(),record={material,image,ratio,type};wallArtTextures.push(record);image.onload=()=>paintWallTexture(record);image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+}
+function refreshWallTextures(){clearHover();wallArtTextures.forEach(paintWallTexture);}
 // Solid, overlapping poster placeholders, with paper edges and pin tape.
 const posters=group();
-[[-3.98,2.73,1.24,1.78,-.055,'#465b70'],[-3.25,3.19,1.36,1.61,-.085,'#34595e'],[-2.22,3.31,1.22,1.48,.065,'#9b664b'],[-1.18,3.25,1.13,1.56,-.05,'#b49d79'],[-.22,3.29,1.21,1.41,.06,'#51656d'],[-3.23,1.94,1.06,1.24,-.045,'#849279'],[-2.70,2.63,1.41,.82,-.037,'#9b9471'],[-1.83,2.65,.94,1.18,.06,'#744e42'],[-.83,2.58,1.06,.81,-.075,'#7a8672'],[.24,2.40,.79,1.22,.03,'#a47f58']].forEach(([x,y,w,h,r,c],i)=>{
+[[-3.98,2.73,1.24,1.78,-.055,'#465b70'],[-3.25,3.19,1.36,1.61,-.085,'#34595e'],[-2.22,3.31,1.22,1.48,.065,'#9b664b'],[-1.18,3.25,1.21,1.41,-.05,'#b49d79'],[-.22,3.29,1.13,1.56,.06,'#51656d'],[-3.23,1.94,1.06,1.24,-.045,'#849279'],[-2.70,2.63,1.41,.82,-.037,'#9b9471'],[-1.83,2.65,.94,1.18,.06,'#744e42'],[-.83,2.58,1.06,.81,-.075,'#7a8672'],[.24,2.40,.79,1.22,.03,'#a47f58']].forEach(([x,y,w,h,r,c],i)=>{
   // All sheets lie against the rear wall (front surface z=-2.19); only paper thickness separates overlaps.
   const g=group(posters,x,y,i<5?-2.171+i*.0028:-2.186+(i-5)*.0028);g.rotation.z=r;box(g,w+.012,h+.012,.0014,0,0,0,paper);const posterMaterial=mat(c);box(g,w,h,.0007,0,0,.0011,posterMaterial);box(g,.17,.045,.0008,0,h/2-.012,.002,mat('#bca888',.9));
-  const art=window.AnthologyPosters?.[i];if(art){const im=new Image(),pm=mat('#ffffff',.92);const square=i===4;plane(g,w-.035,square?Math.min(w-.035,h-.035):h-.035,0,0,.0017,pm);im.onload=()=>{pm.map=texture(480,square?480:720,(ctx,W,H)=>ctx.drawImage(im,0,0,W,H));pm.needsUpdate=true;};im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(art);}
+  const art=window.AnthologyPosters?.[[0,1,2,4,3][i]];
+  if(art){const pm=mat('#ffffff',.92),square=i===3;plane(g,w-.035,square?Math.min(w-.035,h-.035):h-.035,0,0,.0017,pm);registerWallTexture(pm,art,square?1:1.5,'poster');}
+
 });
 // A desk surface at seated scale. Real rear supports and front edge.
 const deskY=.91;box(scene,7.1,.145,2.30,0,deskY-.073,-.80,deskMat);box(scene,7.12,.075,.045,0,.856,.37,mat('#60402d'));
@@ -98,7 +117,7 @@ vine([V(0,.25,0),V(.10,.49,.10),V(.23,.35,.27),V(.31,.04,.33),V(.32,-.50,.27),V(
 vine([V(0,.25,0),V(.05,.52,-.03),V(.18,.60,.01),V(.30,.33,.13),V(.38,.11,.27),V(.49,-.29,.32)],2);
 vine([V(0,.25,0),V(-.12,.48,-.04),V(-.28,.52,.03),V(-.39,.25,.13)],3);
 for(let i=0;i<9;i++){const a=i*2.4,end=V(Math.cos(a)*(.14+(i%3)*.08),.34+(i%4)*.07,Math.sin(a)*.16);bar(plant,V(0,.26,0),end,.008,green);leaf(plant,end,V(Math.cos(a)*.62,.54,Math.sin(a)*.38),.85+(i%3)*.10,i);}
-const mug=group(scene,-2.55,deskY,-.02);let profile=[V(.15,0,0),V(.17,0,0),V(.18,.29,0),V(.17,.30,0),V(.153,.29,0),V(.146,.035,0),V(0,.035,0)];mesh(mug,new T.LatheGeometry(profile.map(v=>new T.Vector2(v.x,v.y)),24),cream,0,0,0);cyl(mug,.146,.146,.01,0,.245,0,mat('#38241d'));const handle=mesh(mug,new T.TorusGeometry(.105,.029,8,20),cream,-.18,.15,0);cyl(mug,.225,.225,.022,0,.011,0,warm);
+const mug=group(scene,-2.55,deskY,-.02);mug.scale.setScalar(.78);let profile=[V(.15,0,0),V(.17,0,0),V(.18,.29,0),V(.17,.30,0),V(.153,.29,0),V(.146,.035,0),V(0,.035,0)];mesh(mug,new T.LatheGeometry(profile.map(v=>new T.Vector2(v.x,v.y)),24),cream,0,0,0);cyl(mug,.146,.146,.01,0,.245,0,mat('#38241d'));const handle=mesh(mug,new T.TorusGeometry(.105,.029,8,20),cream,-.18,.15,0);cyl(mug,.225,.225,.022,0,.011,0,warm);
 const matTex=texture(512,256,(c,w,h)=>{c.fillStyle='#235b53';c.fillRect(0,0,w,h);c.strokeStyle='#a6b5a566';for(let x=0;x<w;x+=22){c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke();}for(let y=0;y<h;y+=22){c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke();}c.strokeStyle='#e3cc9866';c.strokeRect(8,8,w-16,h-16);});
 box(scene,2.82,.015,1.00,-.10,deskY+.008,-.18,mat('#ffffff',.92,0,{map:matTex}));
 // Compact 75% ANSI board: function row, staggered alphanumeric rows,
@@ -214,7 +233,7 @@ const deck=mark(group(scene,-.25,deskY+.105,-1.12),'movies');box(deck,1.88,.21,.
 const xbox=mark(group(scene,2.42,deskY+.45,-1.01),'games');box(xbox,.43,.90,.43,0,0,0,charcoal);for(let i=0;i<6;i++)for(let j=0;j<6;j++)cyl(xbox,.014,.014,.006,-.16+i*.063,.453,-.16+j*.062,black,8);box(xbox,.023,.37,.012,-.15,-.15,.223,black);sphere(xbox,.037,-.134,.34,.226,new T.MeshBasicMaterial({color:'#91b990'}),1,1,.2);
 // Bevelled, recognisable Xbox-style wireless controller. Its face stays
 // detailed from above as well as from the chair.
-const controller=mark(group(scene,2.67,deskY+.020,-.34),'games');controller.rotation.y=.28;
+const controller=mark(group(scene,2.67,deskY+.020,-.34),'games');controller.rotation.y=.28;controller.scale.setScalar(.77);
 const controllerShell=mat('#252d33',.55,.06),controllerGrip=mat('#182026',.84),rubber=mat('#171d20',.86),trim=mat('#68716c',.62,.18);
 const outline=new T.Shape();
 outline.moveTo(-.22,.105);outline.bezierCurveTo(-.17,.155,-.08,.137,0,.116);outline.bezierCurveTo(.08,.137,.17,.155,.22,.105);
@@ -254,8 +273,9 @@ box(controls,.038,.006,.018,0,.102,.016,controllerGrip);
 const rack=mark(group(scene,-2.03,deskY+.57,-1.15),'music');box(rack,.59,1.14,.055,0,0,-.223,dark);box(rack,.045,1.14,.48,-.285,0,0,dark);box(rack,.045,1.14,.48,.285,0,0,dark);box(rack,.59,.075,.48,0,.558,0,dark);box(rack,.62,.07,.50,0,-.585,0,dark);for(let i=0;i<16;i++)box(rack,.54,.014,.41,0,-.50+i*.064,.03,metal);box(rack,.055,1.04,.064,-.27,0,.24,metal);box(rack,.055,1.04,.064,.27,0,.24,metal);frontLabel(rack,.26,.046,0,.527,.264,'COMPACT DISC','#323432');
 // Frames from the vector interpretations, not the original photos.
 const photoArt=window.AnthologyWallArt||[];
-function picture(x,y,w,h,art){const g=group(scene,x,y,-2.003);box(g,w+.065,h+.065,.052,0,0,0,mat('#382a24'));box(g,w+.015,h+.015,.012,0,0,.035,paper);const m=new T.MeshBasicMaterial({color:'#d3c6a6'});plane(g,w-.065,h-.065,0,0,.044,m);if(art){const svg='<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 100 100" preserveAspectRatio="none">'+art+'</svg>';const img=new Image();img.onload=()=>{const tex=texture(320,240,(ctx,w,h)=>ctx.drawImage(img,0,0,w,h));m.map=tex;m.color.set('#ffffff');m.needsUpdate=true;};img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);}return g;}
+function picture(x,y,w,h,art){const g=group(scene,x,y,-2.003);box(g,w+.065,h+.065,.052,0,0,0,mat('#382a24'));box(g,w+.015,h+.015,.012,0,0,.035,paper);const m=new T.MeshBasicMaterial({color:'#d3c6a6'});plane(g,w-.065,h-.065,0,0,.044,m);if(art){const svg='<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 100 100" preserveAspectRatio="none">'+art+'</svg>';registerWallTexture(m,svg,.75,'photo');}return g;}
 const pictures=[picture(2.70,2.69,.63,.46,photoArt[0]),picture(3.43,2.45,.56,.42,photoArt[1]),picture(2.89,2.03,.72,.52,photoArt[2])];
+pictures.forEach((p,i)=>{p.userData.action='photo';p.userData.photo=i;clickable.push(p);});
 for(const k of Object.keys(mediaMeshes))contents[k]=group();
 function discard(g){for(const m of [...g.children]){g.remove(m);m.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material?.userData?.owned){o.material.map?.dispose();o.material.dispose();}});}for(let i=clickable.length-1;i>=0;i--)if(clickable[i].userData.entry&&clickable[i].userData.media===g.userData.category)clickable.splice(i,1);}
 const palette=['#4f6356','#ac7247','#344a60','#ae914f','#893f35','#60776c'];
@@ -439,7 +459,7 @@ toggle.onclick=()=>{
   document.body.classList.toggle('mode-32',renderMode==='32');
   renderer.domElement.classList.toggle('pixel',renderMode!=='smooth');
   toggle.textContent=renderMode==='16'?'▦ 16-bit on':renderMode==='32'?'▦ 32-bit on':'▦ Smooth 3D';
-  toggle.setAttribute('aria-pressed',String(renderMode!=='smooth'));resize();
+  toggle.setAttribute('aria-pressed',String(renderMode!=='smooth'));refreshWallTextures();resize();window.Anthology.refreshPhoto?.();
 };
 const clock=new T.Clock();
 renderer.setAnimationLoop(()=>{const dt=Math.min(.05,clock.getDelta()),t=motion?1:1-Math.exp(-dt*7);cam.position.lerp(goalPos,t);look.lerp(goalLook,t);cam.up.lerp(goalUp,t).normalize();cam.lookAt(look);

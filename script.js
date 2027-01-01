@@ -21,7 +21,7 @@
     catch {}
     return '';
   }
-  window.Anthology={safeCover,refresh:()=>render(),toggleLamp:()=>setLamp(),selectObject:(k,id)=>selectObject(k,id),openPhoto:i=>openPhoto(i),openStats:()=>openDeskNote('stats'),openQueue:k=>openQueue(k),queueLabel:k=>queueTitles[k],toggleAllLights:()=>setLamp(),openLog:()=>openDeskNote('log')};
+  window.Anthology={safeCover,refresh:()=>render(),toggleLamp:()=>setLamp(),selectObject:(k,id)=>selectObject(k,id),openPhoto:i=>openPhoto(i),refreshPhoto:()=>{if($('photoDialog').open)renderPhoto();},openStats:()=>openDeskNote('stats'),openQueue:k=>openQueue(k),queueLabel:k=>queueTitles[k],toggleAllLights:()=>setLamp(),openLog:()=>openDeskNote('log')};
   const clean=(value,n=160)=>String(value??'').slice(0,n).trim();
   const slug=value=>String(value).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,65)||'entry';
   const validId=id=>typeof id==='string' && /^[a-zA-Z0-9_-]{1,100}$/.test(id);
@@ -283,6 +283,7 @@
   const activate=(target)=>{
     const object=target.closest('[data-action], [data-media]');if(!object)return;
     if(object.dataset.action==='lamp'){setLamp();return;}
+    if(object.dataset.action==='photo'){openPhoto(Number(object.dataset.photo));return;}
 
     if(object.dataset.action==='queue'){openQueue(object.dataset.queue);return;}
     if(object.dataset.action==='stats'){window.Anthology.openStats();return;}
@@ -325,7 +326,7 @@
   $('backupMount').append($('importButton'),$('exportButton'),$('importFile'));
   $('roomSettings').onclick=()=>$('settingsDialog').showModal();
   $('roomStats').onclick=()=>window.Anthology.openStats();$('roomLog').onclick=()=>window.Anthology.openLog();$('roomPreview').onclick=()=>$('demoToggle').click();
-  let photoIndex=0;
+  let photoIndex=0,photoToken=0;
   function openPhoto(i){
     photoIndex=((i%3)+3)%3;
     renderPhoto();
@@ -333,13 +334,13 @@
   }
   function renderPhoto(){
     const art=window.AnthologyWallArt?.[photoIndex];if(!art)return;
-    const target=$('photoPreview');target.replaceChildren();
-    const svg='<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 100 100" preserveAspectRatio="none">'+art+'</svg>';
-    const canvas=document.createElement('canvas');const mode32=document.body.classList.contains('mode-32');const smooth=!document.body.classList.contains('pixel-mode');canvas.width=smooth?480:mode32?320:180;canvas.height=canvas.width*3/4;canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Illustrated personal memory '+(photoIndex+1));target.append(canvas);
-    const img=new Image();img.onload=()=>{const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0,canvas.width,canvas.height);};img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
-    $('photoCount').textContent=(photoIndex+1)+' / 3';
+    const target=$('photoPreview'),token=++photoToken;
+    const svg='<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 100 100" preserveAspectRatio="none">'+art+'</svg>';
+    const canvas=document.createElement('canvas');const mode32=document.body.classList.contains('mode-32');const smooth=!document.body.classList.contains('pixel-mode');canvas.width=smooth?640:mode32?192:72;canvas.height=canvas.width*3/4;canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Illustrated personal memory '+(photoIndex+1));
+    const img=new Image();img.onload=()=>{const ctx=canvas.getContext('2d');window.AnthologyArtRasterize(ctx,img,canvas.width,canvas.height,smooth?'smooth':mode32?'32':'16');if(token===photoToken)target.replaceChildren(canvas);};img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+    $('photoCount').textContent=(photoIndex+1)+' / 3';$('photoMode').textContent=smooth?'Smooth 3D':mode32?'32-bit':'16-bit';$('photoMode').hidden=!$('pixelToggle');
   }
-  $('photoPrev').onclick=()=>openPhoto(photoIndex-1);$('photoNext').onclick=()=>openPhoto(photoIndex+1);
+  $('photoMode').onclick=()=>{$('pixelToggle')?.click();};$('photoPrev').onclick=()=>openPhoto(photoIndex-1);$('photoNext').onclick=()=>openPhoto(photoIndex+1);
   $('photoDialog').addEventListener('close',()=>AnthologyRoom.home?.());
   $('entryDialog').addEventListener('close',()=>{if(!monitorMode&&!objectMode&&!$('collectionDialog').open)AnthologyRoom.home?.();});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(monitorMode||objectMode)&&!$('entryDialog').open&&!$('settingsDialog').open){e.preventDefault();if(monitorMode)exitMonitor();else exitObject();}});

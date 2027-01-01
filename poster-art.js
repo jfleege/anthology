@@ -64,4 +64,13 @@
     ${text(177,29,18,'kanYeWest','#d8ae4b','Georgia')}${text(182,40,8,'late registration','#ede3ca','Georgia')}
   `,true);
   window.AnthologyPosters=[thing,country,hunter,champloo,late];
+  window.AnthologyArtRasterize=(ctx,image,w,h,mode)=>{
+    ctx.imageSmoothingEnabled=mode==='smooth';
+    ctx.drawImage(image,0,0,w,h);
+    if(mode==='16'){
+      const d=ctx.getImageData(0,0,w,h);
+      for(let i=0;i<d.data.length;i+=4){d.data[i]=Math.round(d.data[i]*31/255)*255/31;d.data[i+1]=Math.round(d.data[i+1]*63/255)*255/63;d.data[i+2]=Math.round(d.data[i+2]*31/255)*255/31;}
+      ctx.putImageData(d,0,0);
+    }
+  };
 })();
