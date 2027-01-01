@@ -34,13 +34,21 @@
       rating:Number.isFinite(rating)&&rating>=0&&rating<=5?rating:null,year:Number.isInteger(year)&&year>0&&year<=2100?year:null,
       date:/^\d{4}-\d{2}-\d{2}$/.test(date)?date:'',color:safeColor(raw.color),cover:clean(raw.cover,1000),notes:clean(raw.notes,4000)};
   };
-  let base=[],saved=[],storageOkay=true,serverMode=false,demo=false,selectedCategory='books',selectedIndex=0,editing=null,openedCollection=false,screenCategory=null,monitorMode=null,objectMode=null;
+  let base=[],saved=[],storageOkay=true,serverMode=false,demo=false,packed=false,selectedCategory='books',selectedIndex=0,editing=null,openedCollection=false,screenCategory=null,monitorMode=null,objectMode=null;
   try{ const raw=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isArray(raw))saved=raw.map(e=>normalize(e,e.category,e.id)).filter(Boolean); }catch{storageOkay=false;}
   const demoTitles={books:['The Paper Sea','A Hundred Quiet Days','Atlas of Small Things','The Last Orchard','Cities at Night','The Long Winter','The Wild North','The Blue Hour','Field Notes','After the Rain','A Map of Home','Night Train'],movies:['Night Train','The Last Signal','The Inland Sea','A Room of Dreams','Summer Rain','Neon Avenue','The Astronomer','The Quiet City'],music:['Violet Hour','Side A','Slow Morning','Coastline','Night Drive','Golden Days','The Quiet Sessions','Signals','Tidepool','Velvet Sky'],games:['Pixel Trails','Moon Runner','Valley Quest','The Long Road','Cloud City'],art:['Study in Ochre','Cloud Studies','A Sunday Exhibition']};
   const demoColors=['#834d3e','#30605c','#db9b4f','#3e4a68','#7c8054','#8a5d42','#366d7e','#b7a17d'];
   const samples=keys.flatMap(k=>demoTitles[k].map((t,i)=>normalize({title:t,creator:'Sample collection',date:currentYear+'-01-01',rating:3+(i%3),color:demoColors[i%demoColors.length],notes:'Illustrative demo entry, not part of your actual collection.'},k,'demo-'+k+'-'+i)));
+  const expandedTitles={
+    books:['The Lantern Room','The Silent Orchard','Midnight Letters','Northbound','The Autumn Library','The Color of Snow','Lost in Translation','Paper Moons','A Place in the Sun','Winter Windows','The Hidden River','The Last Lighthouse','Notes from the Coast','The East Wind','Other Worlds','Ink and Stone','The First Morning','A Little Blue House','The Unfinished Map','A Short History of Rain','The City Within','The Old Garden','Blue Horizons','The Silver Thread','Radio Silence','Amber Days','The Clockmaker','Distant Voices','Nightfall','West of Here','Collected Stories','The Quiet Hour','Open Roads','Something Golden','The Red Door','The Distant Shore'],
+    movies:['The Second Train','Late Summer','Under the Stars','Silver Screen','Days of Gold','The Empty Theater','Neon Rain','The Paper Moon','What Remains','Pacific Lights','The Side Street','Sunday Afternoon','The Forgotten City','The Blue Hotel','Dark River','The Long Night','The Glass Room','A Winter Story','The Far Road','One Last Season','Tomorrow Again','The Secret Garden','After the Storm','Light Years'],
+    music:['After Midnight','Warm Static','Golden Hour','Side B','Analog Dreams','The Rain Sessions','Deep Blue','Somewhere Else','Tape Delay','Night Swimming','Good Company','Seven Days','Soft Focus','Morning Radio','Ocean Air','Orange Skies','Wavelengths','Quiet Signals'],
+    games:['Copper Valley','Signal Quest','Neon Runner','The Lost Arcade','Star Harbor','Mosswood','Rain City','Lantern Quest','Skyline Racer','Echo Island','Station Zero','Summer Circuit','Old Town','Harvest Trail','The Crystal Path'],
+    art:['Light and Shadow','Color Study No. 2','Museum Afternoon']
+  };
+  const packedSamples=[...samples,...keys.flatMap(k=>expandedTitles[k].map((t,i)=>normalize({title:t,creator:'Fictional preview',date:currentYear+'-01-01',rating:3+(i%3),color:demoColors[(i+3)%demoColors.length],notes:'Illustrative packed-room entry; not in your collection.'},k,'packed-'+k+'-'+i)))];
   function combined(){
-    if(demo)return samples;
+    if(demo)return packed?packedSamples:samples;
     const map=new Map(base.map(e=>[e.category+':'+e.id,e]));
     saved.forEach(e=>map.set(e.category+':'+e.id,e));return [...map.values()];
   }
@@ -71,7 +79,7 @@
     AnthologyRoom.render(media);
     $('totalCount').textContent=filtered().length+' logged';
     $('roomState').textContent=demo?'FILLED ROOM PREVIEW':'YOUR COLLECTION';
-    $('demoToggle').textContent=demo?'Return to my room':'Filled room preview';$('demoToggle').setAttribute('aria-pressed',String(demo));$('roomPreview').textContent=demo?'My room':'Preview';$('roomPreview').setAttribute('aria-pressed',String(demo));$('roomLog').disabled=demo;
+    $('demoToggle').textContent=demo?'Return to my room':'Filled room preview';$('demoToggle').setAttribute('aria-pressed',String(demo));$('roomPreview').textContent=demo?'My room':'Preview';$('roomPreview').setAttribute('aria-pressed',String(demo&&!packed));$('packedPreview').textContent=demo&&packed?'Packed ✓':'Max preview';$('packedPreview').setAttribute('aria-pressed',String(demo&&packed));$('roomLog').disabled=demo;
     $('newEntry').disabled=demo;
     const nav=$('mediaNav');nav.replaceChildren();
     keys.forEach(k=>{
@@ -242,7 +250,9 @@
   $('collectionDialog').addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowLeft'?-1:1);}});
   $('yearFilter').onchange=()=>{selectedIndex=0;render();};
   $('newEntry').onclick=()=>openEntry();$('addCategory').onclick=()=>openEntry(selectedCategory);
-  $('demoToggle').onclick=()=>{if(monitorMode)exitMonitor();if(objectMode)exitObject();demo=!demo;AnthologyRoom.clearSelection?.();selectedIndex=0;screenCategory=null;AnthologyRoom.screen(null);$('yearFilter').value='all';render();status(demo?'PREVIEW ONLY • YOUR REAL COLLECTION IS UNCHANGED':undefined);};
+  function setPreview(level){if(monitorMode)exitMonitor();if(objectMode)exitObject();demo=level!=='real';packed=level==='packed';AnthologyRoom.clearSelection?.();selectedIndex=0;screenCategory=null;AnthologyRoom.screen(null);$('yearFilter').value='all';render();status(demo?'PREVIEW ONLY • YOUR REAL COLLECTION IS UNCHANGED':undefined);}
+  $('demoToggle').onclick=()=>setPreview(demo?'real':'normal');
+  $('packedPreview').onclick=()=>setPreview(demo&&packed?'real':'packed');
   let lampOn=true;
   function setLamp(){lampOn=!lampOn;$('room').classList.toggle('is-dark',!lampOn);$('lampToggle').textContent=lampOn?'☀ Lamp on':'☾ Lamp off';$('lampToggle').setAttribute('aria-pressed',String(lampOn));}
   $('lampToggle').onclick=setLamp;$('resetScreen').onclick=()=>{if(monitorMode)exitMonitor();screenCategory=null;AnthologyRoom.screen(null);document.querySelector('#main-screen').closest('[data-media]').dataset.media='games';document.querySelector('#main-screen').closest('[data-media]').setAttribute('aria-label','Open games');document.querySelector('#portrait-screen').closest('[data-media]').dataset.media='movies';document.querySelector('#portrait-screen').closest('[data-media]').setAttribute('aria-label','Open film and TV');};

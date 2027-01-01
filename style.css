@@ -135,3 +135,12 @@ background:repeating-radial-gradient(circle at center,#a0b0a54b 0 2px,transparen
 .pixel-mode .dialog-head h2,.pixel-mode .dialog-head .eyebrow,.pixel-mode .dialog-footer button{font-family:Pixelify,monospace}
 .pixel-mode .photo-preview{background:#192d35}.pixel-mode .photo-preview canvas{border:8px ridge #b79c75;outline:4px solid #2b2928;image-rendering:pixelated}
 @media(max-width:600px){.pixel-mode .media-card strong{font-size:14px}.pixel-mode .room-tools button,.pixel-mode .scene-actions button{font-size:10px}}
+.media-hint{position:absolute;z-index:6;max-width:175px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:5px 8px;color:#ffe3a0;background:#14262be8;border:1px solid #e3bc63a0;box-shadow:2px 2px #15151180;font-size:11px;font-weight:650;pointer-events:none}
+.media-hint[hidden]{display:none}
+.pixel-mode .media-hint{font-family:Pixelify,monospace;font-size:13px;border-radius:0}
+#packedPreview[aria-pressed=true]{border-color:#ebc179;color:#ffe0a0;background:#544628}
+.mode-32 .object-interface,.mode-32 .monitor-interface{border-width:2px;box-shadow:2px 3px #272c2455}
+.mode-32 .object-left{background:linear-gradient(90deg,#e2d2ae,#efe2c2 91%,#bbaa84)}
+.mode-32 .object-right{background:linear-gradient(90deg,#c1ae88,#efdfb8 8%,#ecdfbc)}
+.mode-32 .open-disc{clip-path:circle(50%);background:repeating-radial-gradient(circle at center,#a5b5b04a 0 1px,transparent 1px 3px),conic-gradient(#b1c9c5,#b6c4d3,#c0c8ab,#ddd0ba,#adbec3,#c5b6ce,#d1d8be,#b1c9c5)}
+.mode-32 .open-disc:before{clip-path:circle(50%)}

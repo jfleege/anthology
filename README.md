@@ -14,7 +14,7 @@ Open **http://127.0.0.1:8000**. Click the bookshelf, DVD deck, CD tower, Xbox, p
 - Films and TV build an inward-angled, irregular vertical pile immediately left of the CD tower; games build a similar pile immediately right of the Xbox. The camera returns to the single centered desk view. All logged items remain available via the monitors. Games use the widescreen monitor; films/TV use the portrait monitor list. Click media for camera focus animations: books and CDs fly onto the green mat, open, and are viewed overhead with editable details on their surfaces; games and films fill their respective monitor screens with an inline list and a Back to Room control.
 - Albums fill the physical CD rack. Browse the collection with Previous/Next or arrow keys for the jewel-case flip effect.
 - Art logs add miniature prints. The blank poster collage, slatted wood accent wall, and three original vector interpretations of personal photos are part of the coded room.
-- Click a framed wall memory to enlarge its coded illustration. Use the lamp, 16-bit/smooth 3D and screen controls, or the **Preview** button. Preview entries are fictional and never saved.
+- Click a framed wall memory to enlarge its coded illustration. Use the lamp, 16-bit / 32-bit-inspired / smooth 3D and screen controls, or the **Preview** and **Max preview** buttons. Hover over physical items for a warm highlight and title. Preview entries are fictional and never saved.
 - Use the gear control for year filtering and backup/import/export. Choose a year to view logs from that year, or All time. Entries without dates remain visible under All time.
 
 ## Manual entry (optional)
