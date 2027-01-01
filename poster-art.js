@@ -75,7 +75,8 @@
   ];
   // The personal reference files stay local; the committed room can use the
   // earlier original illustrations when no private photo has been supplied.
-  window.AnthologyMemoryRefs=['assets/memories/memory-1.jpg','assets/memories/memory-2.jpg',null];
+  window.AnthologyMemoryRefs=['assets/memories/memory-1.jpg','assets/memories/memory-2.jpg','assets/memories/memory-3.jpg'];
+  window.AnthologyMemoryRatios=[.75,.75,4/3];
   window.AnthologyMemoryCrop=(image,ratio)=>{
     const w=image.naturalWidth,h=image.naturalHeight;
     if(h/w>ratio){const ch=w*ratio;return [0,(h-ch)/2,w,ch];}

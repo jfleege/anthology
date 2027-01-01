@@ -345,18 +345,18 @@ for(const [x,label] of [[-.039,'▣'],[.039,'≡']]){cyl(controls,.011,.011,.008
 box(controls,.038,.006,.018,0,.102,.016,controllerGrip);
 const rack=mark(group(scene,-2.03,deskY+.57,-1.15),'music');box(rack,.59,1.14,.055,0,0,-.223,dark);box(rack,.045,1.14,.48,-.285,0,0,dark);box(rack,.045,1.14,.48,.285,0,0,dark);box(rack,.59,.075,.48,0,.558,0,dark);box(rack,.62,.07,.50,0,-.585,0,dark);for(let i=0;i<16;i++)box(rack,.54,.014,.41,0,-.50+i*.064,.03,metal);box(rack,.055,1.04,.064,-.27,0,.24,metal);box(rack,.055,1.04,.064,.27,0,.24,metal);frontLabel(rack,.26,.046,0,.527,.264,'COMPACT DISC','#323432');
 // Personal frames use the same texture-resolution pipeline as the posters.
-// The lower frame is deliberately blank for Jackson's next photo.
+// The lower frame is portrait-shaped to fit the new Arch memory.
 function picture(x,y,w,h,index){
  const g=group(scene,x,y,-2.003);box(g,w+.065,h+.065,.052,0,0,0,mat('#382a24'));box(g,w+.015,h+.015,.012,0,0,.035,paper);
  const m=new T.MeshBasicMaterial({color:'#c2b19a'});plane(g,w-.065,h-.065,0,0,.044,m);
- if(index<2){
+ if(index<3){
    const ratio=(h-.065)/(w-.065);
    window.AnthologyMemoryImage(index,image=>{const record={material:m,image,ratio,type:'photo',crop:window.AnthologyMemoryCrop(image,ratio),gamma:1};wallArtTextures.push(record);paintWallTexture(record);});
    g.userData.action='photo';g.userData.photo=index;clickable.push(g);
  }
  return g;
 }
-const pictures=[picture(2.70,2.69,.63,.46,0),picture(3.43,2.45,.56,.42,1),picture(2.89,2.03,.72,.52,2)];
+const pictures=[picture(2.70,2.69,.63,.46,0),picture(3.43,2.45,.56,.42,1),picture(2.89,2.08,.48,.62,2)];
 for(const k of Object.keys(mediaMeshes))contents[k]=group();
 function discard(g){for(const m of [...g.children]){g.remove(m);m.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material?.userData?.owned){o.material.map?.dispose();o.material.dispose();}});}for(let i=clickable.length-1;i>=0;i--)if(clickable[i].userData.entry&&clickable[i].userData.media===g.userData.category)clickable.splice(i,1);}
 const palette=['#4f6356','#ac7247','#344a60','#ae914f','#893f35','#60776c'];
