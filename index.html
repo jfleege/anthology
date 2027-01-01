@@ -7,11 +7,11 @@
   <title>Anthology · My media room</title>
   <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
   <link rel="stylesheet" href="style.css?v=film-home1">
-  <script src="poster-art.js" defer></script>
+  <script src="poster-art.js?v=shelf-photos1" defer></script>
   <script src="room.js" defer></script>
   <script src="travel-map.js?v=7" defer></script>
-  <script src="script.js?v=film-home2" defer></script>
-  <script type="module" src="three-room.js?v=film-home1"></script>
+  <script src="script.js?v=shelf-photos1" defer></script>
+  <script type="module" src="three-room.js?v=socks-dogtoy1"></script>
 </head>
 <body>
   <script>if(new URLSearchParams(location.search).get("view")!=="framed")document.body.classList.add("viewport-fit");</script>
@@ -49,7 +49,7 @@
     </div>
   </dialog>
   <dialog id="photoDialog" aria-labelledby="photoTitle">
-    <div class="dialog-head"><h2 id="photoTitle">Wall memories</h2><form method="dialog"><button class="icon-button" aria-label="Close memory">×</button></form></div>
+    <div class="dialog-head"><h2 id="photoTitle">Personal memories</h2><form method="dialog"><button class="icon-button" aria-label="Close memory">×</button></form></div>
     <div class="photo-preview" id="photoPreview"></div>
     <div class="dialog-footer"><button class="quiet" id="photoPrev">‹ Previous</button><span id="photoCount"></span><button class="quiet" id="photoNext">Next ›</button></div>
   </dialog>

@@ -75,7 +75,7 @@ from the configured team and audience, with the exact owner email. GitHub must
 confirm each save before the UI reports success. Concurrent edits use GitHub's
 file SHA to retry safely. Export from the local room and import once into the
 private hosted room to migrate your entries and lists; no demo entries are saved.
-Personal photo paths `assets/memories/memory-[1-3].jpg` are read only from the
+Personal wall and tabletop photo paths `assets/memories/memory-[1-5].jpg` are read only from the
 private data repository if you explicitly upload them there. They are excluded
 from the public site's build and commits. The GitHub token stays server-side.
 

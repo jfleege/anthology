@@ -129,7 +129,7 @@ export default {async fetch(req,env,ctx){
       let delta;try{delta=JSON.parse(body);applyDelta(empty(),delta);}catch(e){return error(e.message);}
       await checkRepo(env);return json(await writeCollection(env,delta));
     }
-    if(/^\/assets\/memories\/memory-[123]\.jpg$/.test(path)&&req.method==='GET'){
+    if(/^\/assets\/memories\/memory-[1-5]\.jpg$/.test(path)&&req.method==='GET'){
       await checkRepo(env);
       const res=await github(env,'/contents'+path,{headers:{Accept:'application/vnd.github.raw+json'}});
       if(!res.ok)return new Response('',{status:404,headers:{'Cache-Control':'no-store'}});

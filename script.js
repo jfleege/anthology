@@ -85,9 +85,9 @@
   const samples=keys.flatMap(k=>demoTitles[k].map((t,i)=>normalize({title:t,creator:'Sample collection',date:currentYear+'-01-01',rating:3+(i%3),color:demoColors[i%demoColors.length],notes:'Illustrative demo entry, not part of your actual collection.'},k,'demo-'+k+'-'+i)));
   const expandedTitles={
     books:['The Lantern Room','The Silent Orchard','Midnight Letters','Northbound','The Autumn Library','The Color of Snow','Lost in Translation','Paper Moons','A Place in the Sun','Winter Windows','The Hidden River','The Last Lighthouse','Notes from the Coast','The East Wind','Other Worlds','Ink and Stone','The First Morning','A Little Blue House','The Unfinished Map','A Short History of Rain','The City Within','The Old Garden','Blue Horizons','The Silver Thread','Radio Silence','Amber Days','The Clockmaker','Distant Voices','Nightfall','West of Here','Collected Stories','The Quiet Hour','Open Roads','Something Golden','The Red Door','The Distant Shore'],
-    movies:['The Second Train','Late Summer','Under the Stars','Silver Screen','Days of Gold','The Empty Theater','Neon Rain','The Paper Moon','What Remains','Pacific Lights','The Side Street','Sunday Afternoon','The Forgotten City','The Blue Hotel','Dark River','The Long Night','The Glass Room','A Winter Story','The Far Road','One Last Season','Tomorrow Again','The Secret Garden','After the Storm','Light Years'],
+    movies:['The Second Train','Late Summer','Under the Stars','Silver Screen','Days of Gold','The Empty Theater','Neon Rain','The Paper Moon','What Remains','Pacific Lights','The Side Street','Sunday Afternoon','The Forgotten City','The Blue Hotel','Dark River','The Long Night','The Glass Room','A Winter Story','The Far Road','One Last Season','Tomorrow Again','The Secret Garden','After the Storm','Light Years','A Street in Spring','The Velvet Room','One Blue Night','On the Other Side','A World Away','Half Moon','Westward','The Third Window','Morning in June','The Long Goodbye','All the Little Things','The Silver Coast','Every Other Day','The Red Lantern','Under a Pale Sky','The Last Bus','Across the Lake','The Empty Station','Quiet at Dawn','November Light','A House Apart','Old Photographs','The Distant Road','The Evening Bell','Lost Hours','The Golden Bridge','Small Town Cinema','Silent Water','The Final Scene','City of Rain','A Thousand Miles','Falling Leaves'],
     music:['After Midnight','Warm Static','Golden Hour','Side B','Analog Dreams','The Rain Sessions','Deep Blue','Somewhere Else','Tape Delay','Night Swimming','Good Company','Seven Days','Soft Focus','Morning Radio','Ocean Air','Orange Skies','Wavelengths','Quiet Signals'],
-    games:['Copper Valley','Signal Quest','Neon Runner','The Lost Arcade','Star Harbor','Mosswood','Rain City','Lantern Quest','Skyline Racer','Echo Island','Station Zero','Summer Circuit','Old Town','Harvest Trail','The Crystal Path'],
+    games:['Copper Valley','Signal Quest','Neon Runner','The Lost Arcade','Star Harbor','Mosswood','Rain City','Lantern Quest','Skyline Racer','Echo Island','Station Zero','Summer Circuit','Old Town','Harvest Trail','The Crystal Path','Amber Circuit','The Forgotten Realm','Starfall Station','Blue Horizon','Pixel Harbor','Circuit Breaker','Forest Run','Cloud Harbor','Midnight Drift','Silver Gate','The Last Outpost','Solar Trails','Stone Valley','Lunar Echo','Deep Space Rally','Little Kingdom','Iron Coast','Dream Arcade','Wild Sky','Crimson Orbit','Cedar Crossing','Hidden Cavern','Signal Tower','The Far Frontier'],
     art:['Light and Shadow','Color Study No. 2','Museum Afternoon']
   };
   const packedSamples=[...samples,...keys.flatMap(k=>expandedTitles[k].map((t,i)=>normalize({title:t,creator:'Fictional preview',date:currentYear+'-01-01',rating:3+(i%3),color:demoColors[(i+3)%demoColors.length],notes:'Illustrative packed-room entry; not in your collection.'},k,'packed-'+k+'-'+i)))];
@@ -412,7 +412,7 @@
   const mapShortcut=el('button','quiet','Travel map');mapShortcut.onclick=()=>{$('settingsDialog').close();if(AnthologyRoom.focusTravel)AnthologyRoom.focusTravel();else window.Anthology.openTravel();};$('queueShortcuts').append(mapShortcut);
   let photoIndex=0,photoToken=0;
   function openPhoto(i){
-    photoIndex=((i%3)+3)%3;
+    const count=window.AnthologyMemoryRefs.length;photoIndex=((i%count)+count)%count;
     renderPhoto();
     if(!$('photoDialog').open)$('photoDialog').showModal();
   }
@@ -423,7 +423,7 @@
     const canvas=document.createElement('canvas');canvas.width=mode==='16'?64:mode==='32'?144:480;canvas.height=Math.round(canvas.width*ratio);canvas.style.aspectRatio='auto';if(ratio>1){canvas.style.width='min(100%, 43vh)';canvas.style.margin='0 auto';}canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Personal memory '+(photoIndex+1));
     canvas.style.imageRendering=mode==='smooth'?'auto':'pixelated';
     window.AnthologyMemoryImage(photoIndex,img=>{const ctx=canvas.getContext('2d');window.AnthologyArtRasterize(ctx,img,canvas.width,canvas.height,mode,window.AnthologyMemoryCrop(img,ratio));if(token===photoToken)target.replaceChildren(canvas);},()=>{if(token===photoToken)target.replaceChildren(canvas);});
-    $('photoCount').textContent=(photoIndex+1)+' / 3';
+    $('photoCount').textContent=(photoIndex+1)+' / '+window.AnthologyMemoryRefs.length;
   }
   window.Anthology.refreshPhoto=()=>{if($('photoDialog').open)renderPhoto();};
   $('photoPrev').onclick=()=>openPhoto(photoIndex-1);$('photoNext').onclick=()=>openPhoto(photoIndex+1);
