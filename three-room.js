@@ -1,4 +1,5 @@
 import * as T from './vendor/three.module.min.js';
+import {createDeskDog} from './desk-dog.js';
 
 // Actual 3D objects in a first-person room; low internal resolution is a selectable
 // pixel-art rendering style, rather than flattened artwork. All meshes are built in code.
@@ -107,6 +108,9 @@ const posters=group();
 // A desk surface at seated scale. Real rear supports and front edge.
 const deskY=.91;box(scene,7.1,.145,2.30,0,deskY-.073,-.80,deskMat);box(scene,7.12,.075,.045,0,.856,.37,mat('#60402d'));
 for(const x of [-3.25,3.25]){box(scene,.11,.84,.12,x,.42,.18,dark);box(scene,.11,.84,.12,x,.42,-1.78,dark);box(scene,.12,.09,1.85,x,.15,-.80,dark);}
+const deskDog=createDeskDog(scene,motion);
+// Soft reflected light from the floor makes the dog's dark coat legible.
+const dogBounce=new T.PointLight('#dcba91',1.25,2.6,1.8);dogBounce.position.set(1.55,.43,.87);scene.add(dogBounce);
 function shelf(x,y,w){const g=group(scene,x,y,-1.85);box(g,w,.10,.64,0,0,0,shelfMat);for(const i of [-1,1])box(g,.09,.23,.08,i*(w*.36),-.13,-.22,dark);mark(g,'books');return g;}
 const shelves=[shelf(-2.05,2.50,2.95),shelf(1.38,3.13,3.13)];
 // Vintage orange dome lamp: weighted base, slim upright brass stem and curved neck.
@@ -532,9 +536,9 @@ toggle.onclick=()=>{
 };
 const clock=new T.Clock();
 renderer.setAnimationLoop(()=>{const dt=Math.min(.05,clock.getDelta()),t=motion?1:1-Math.exp(-dt*7);cam.position.lerp(goalPos,t);look.lerp(goalLook,t);cam.up.lerp(goalUp,t).normalize();cam.lookAt(look);
-  const now=!room.classList.contains('is-dark');if(now!==lightOn){lightOn=now;taskLight.intensity=now?42:0;lampWash.intensity=now?11:0;glowing.color.set(now?'#ffd28a':'#453b2f');orangeShell.emissiveIntensity=now?.46:0;}
+  const now=!room.classList.contains('is-dark');if(now!==lightOn){lightOn=now;dogBounce.intensity=now?1.25:.18;taskLight.intensity=now?42:0;lampWash.intensity=now?11:0;glowing.color.set(now?'#ffd28a':'#453b2f');orangeShell.emissiveIntensity=now?.46:0;}
   if(selectedProp){propProgress=Math.min(1,propProgress+dt*1.65);let t=motion?1:propProgress*propProgress*(3-2*propProgress);selectedProp.position.lerpVectors(selectedProp.userData.start,selectedProp.userData.end,t);selectedProp.position.y+=Math.sin(t*Math.PI)*.48;if(bookOpen){bookOpen.left.rotation.z=(1-t)*1.35;bookOpen.right.rotation.z=-(1-t)*1.35;}}
-  animateSteam(clock.elapsedTime);renderer.render(scene,cam);alignMonitor();alignObject();
+  animateSteam(clock.elapsedTime);deskDog.update(clock.elapsedTime);renderer.render(scene,cam);alignMonitor();alignObject();
 });
 window.AnthologyRoom={render(data){old.render(data);drawEntries(data);if(activeScreen)updateScreens(activeScreen,collections[activeScreen]?.find(e=>e.id===screenSelections[activeScreen]?.entryId),collections[activeScreen]?.length||0);},screen(category,entry,count){old.screen(category,entry,count);updateScreens(category,entry,count);},queues:drawQueues,allLights:toggleAllLights,focus,focusNote,zoomMonitor,zoomObject,home:returnHome,clearSelection(){if(selectedProp){scene.remove(selectedProp);selectedProp=null;bookOpen=null;}},select(category,entry){if((category==='books'||category==='music')&&entry)popProp(category,entry);}};
 window.Anthology.refresh();
