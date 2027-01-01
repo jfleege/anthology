@@ -400,7 +400,7 @@ function smiski(kind,x,z,yaw=0){
  return g;
 }
 const recliningSmiski=smiski('lay',.33,-.91,.25);recliningSmiski.position.y=deskY+.214;
-const pushingSmiski=smiski('push',-3.00,-1.22,-.12);
+const pushingSmiski=smiski('push',soda.position.x-.148,soda.position.z,.02);
 const sittingSmiski=smiski('sit',-.74,-.748,.17);
 const peekingSmiski=smiski('peek',1.84,-.77,-.43);
 const tinySmiski=smiski('stand',-1.31,-1.13,.18);
