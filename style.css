@@ -97,3 +97,8 @@ main{padding:10px 10px 6px;max-width:none}
 .disc-label{position:relative;z-index:1;color:#ffecd1;text-align:center;font:700 clamp(8px,2cqw,17px) Georgia;max-width:41%;transform:translateY(-130%);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .object-interface[data-media=music] .object-subtitle{color:#e6debf;text-align:center}
 @media(prefers-reduced-motion:reduce){.object-interface{transition:none}}
+.view-selector{display:flex;pointer-events:auto;gap:3px;align-items:center;padding:3px;background:#0b1d27b0;border:1px solid #fff2d127;border-radius:7px}
+.view-selector button{background:transparent;color:#ffecd1;border:0;border-radius:4px;padding:5px 9px;font-size:10px;font-weight:700}
+.view-selector button[aria-pressed=true]{background:#9a6a40;color:#fff2d4}
+.view-selector button:hover{background:#163b43}
+@media(max-width:600px){.view-selector{gap:0;padding:1px}.view-selector button{padding:5px;font-size:9px}}

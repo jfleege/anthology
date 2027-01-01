@@ -21,7 +21,7 @@
     catch {}
     return '';
   }
-  window.Anthology={safeCover,refresh:()=>render(),toggleLamp:()=>setLamp(),selectObject:(k,id)=>selectObject(k,id),openPhoto:i=>openPhoto(i),openLog:()=>{if(demo)$("demoToggle").click();openEntry();}};
+  window.Anthology={safeCover,refresh:()=>render(),toggleLamp:()=>setLamp(),selectObject:(k,id)=>selectObject(k,id),openPhoto:i=>openPhoto(i),openLog:()=>{if(demo)$("demoToggle").click();openEntry();},resetView:()=>{monitorMode=null;objectMode=null;$("monitorInterface").hidden=true;$("objectInterface").hidden=true;}};
   const clean=(value,n=160)=>String(value??'').slice(0,n).trim();
   const slug=value=>String(value).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,65)||'entry';
   const validId=id=>typeof id==='string' && /^[a-zA-Z0-9_-]{1,100}$/.test(id);
