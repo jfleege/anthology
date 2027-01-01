@@ -51,34 +51,36 @@ box(slats,.025,4.5,.02,.70,2.25,-2.03,new T.MeshBasicMaterial({color:'#d69a55'})
 const wallArtTextures=[];
 function paintWallTexture(record){
  if(!record.image.complete||!record.image.naturalWidth)return;
- const {material,image,ratio,type,crop}=record;
+ const {material,image,ratio,type,crop,gamma}=record;
  const mode=type==='photo'?'16':renderMode;
  const w=type==='photo'?72:mode==='16'?(crop?64:48):mode==='32'?(crop?144:108):480;
  const h=Math.round(w*ratio);
- const map=texture(w,h,(ctx,W,H)=>window.AnthologyArtRasterize(ctx,image,W,H,mode,crop));
+ const map=texture(w,h,(ctx,W,H)=>window.AnthologyArtRasterize(ctx,image,W,H,mode,crop,gamma));
  if(mode==='smooth'){map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;}
  else{map.magFilter=T.NearestFilter;map.minFilter=T.NearestFilter;map.generateMipmaps=false;}
  material.map?.dispose();material.map=map;material.color.set('#ffffff');if(crop&&material.emissive){material.emissive.set('#ffffff');material.emissiveMap=map;material.emissiveIntensity=allLightOn?.22:0;}material.needsUpdate=true;
 }
-function registerWallTexture(material,source,ratio,type,crop=null){
- const image=new Image(),record={material,image,ratio,type,crop};wallArtTextures.push(record);image.onload=()=>paintWallTexture(record);image.src=crop?source:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(source);
+function registerWallTexture(material,source,ratio,type,crop=null,gamma=1){
+ const image=new Image(),record={material,image,ratio,type,crop,gamma};wallArtTextures.push(record);image.onload=()=>paintWallTexture(record);image.src=crop?source:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(source);
 }
 function refreshWallTextures(){clearHover();wallArtTextures.filter(r=>r.type!=='photo').forEach(paintWallTexture);}
 // Solid, overlapping poster placeholders, with paper edges and pin tape.
 const posters=group();
 [[-3.98,2.73,1.24,1.78,-.055,'#465b70'],[-3.25,3.19,1.10,1.61,-.085,'#2c251d'],[-2.22,3.31,.98,1.48,.065,'#9b664b'],[-1.18,3.25,1.21,1.41,-.05,'#b49d79'],[-.22,3.29,1.13,1.56,.06,'#51656d'],[-3.23,1.94,1.06,1.24,-.045,'#849279'],[-2.70,2.63,1.41,.82,-.037,'#9b9471'],[-1.83,2.65,.94,1.18,.06,'#744e42'],[-.83,2.58,1.06,.81,-.075,'#7a8672'],[.24,2.40,.79,1.22,.03,'#a47f58']].forEach(([x,y,w,h,r,c],i)=>{
-  // All sheets lie against the rear wall (front surface z=-2.19); only paper thickness separates overlaps.
-  const g=group(posters,x,y,i<5?-2.171+i*.0028:-2.186+(i-5)*.0028);g.rotation.z=r;box(g,w+.012,h+.012,.0014,0,0,0,paper);const posterMaterial=mat(c);box(g,w,h,.0007,0,0,.0011,posterMaterial);box(g,.17,.045,.0008,0,h/2-.012,.002,mat('#bca888',.9));
-  const art=window.AnthologyPosters?.[[0,1,2,4,3][i]];
+  // The paper dimensions follow the actual source aspect ratio; preserve the
+  // same collage centers, rotations and wall-aligned depth.
+  const artIndex=[0,1,2,4,3][i],art=window.AnthologyPosters?.[artIndex],reference=window.AnthologyPosterRefs?.[artIndex];
+  if(reference){
+    const ratio=reference.crop[3]/reference.crop[2];
+    if(ratio===1){h=Math.min(w,h);}
+    w=(h-.035)/ratio+.035;
+  }
+  const g=group(posters,x,y,i<5?-2.171+i*.0028:-2.186+(i-5)*.0028);g.rotation.z=r;
+  box(g,w+.012,h+.012,.0014,0,0,0,paper);box(g,w,h,.0007,0,0,.0011,mat(c));box(g,.17,.045,.0008,0,h/2-.012,.002,mat('#bca888',.9));
   if(art){
-    const pm=mat('#ffffff',.92),square=i===3;
-    // Preserve the exact figure geometry from the supplied poster references for these two.
-    // Crop only the browser-thumbnail margins and render at the chosen native resolution.
-    const reference=i===1?{path:'assets/posters/no-country.png',crop:[5,7,226,345]}:i===2?{path:'assets/posters/hunter-x-hunter.png',crop:[16,17,229,355]}:null;
-    const ratio=reference?reference.crop[3]/reference.crop[2]:square?1:1.5;
-    const height=square?Math.min(w-.035,h-.035):h-.035,width=reference?Math.min(w-.035,height/ratio):w-.035;
-    plane(g,width,height,0,0,.0017,pm);
-    registerWallTexture(pm,reference?.path||art,ratio,'poster',reference?.crop||null);
+    const pm=mat('#ffffff',.92),ratio=reference?reference.crop[3]/reference.crop[2]:1.5;
+    plane(g,w-.035,h-.035,0,0,.0017,pm);
+    registerWallTexture(pm,reference?.path||art,ratio,'poster',reference?.crop||null,reference?.gamma||1);
   }
 
 });
