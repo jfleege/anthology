@@ -34,7 +34,7 @@
       rating:Number.isFinite(rating)&&rating>=0&&rating<=5?rating:null,year:Number.isInteger(year)&&year>0&&year<=2100?year:null,
       date:/^\d{4}-\d{2}-\d{2}$/.test(date)?date:'',color:safeColor(raw.color),cover:clean(raw.cover,1000),notes:clean(raw.notes,4000)};
   };
-  let base=[],saved=[],storageOkay=true,serverMode=false,demo=false,selectedCategory='books',selectedIndex=0,editing=null,openedCollection=false,screenCategory=null,monitorMode=null;
+  let base=[],saved=[],storageOkay=true,serverMode=false,demo=false,selectedCategory='books',selectedIndex=0,editing=null,openedCollection=false,screenCategory=null,monitorMode=null,objectMode=null;
   try{ const raw=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isArray(raw))saved=raw.map(e=>normalize(e,e.category,e.id)).filter(Boolean); }catch{storageOkay=false;}
   const demoTitles={books:['The Paper Sea','A Hundred Quiet Days','Atlas of Small Things','The Last Orchard','Cities at Night','The Long Winter','The Wild North','The Blue Hour','Field Notes','After the Rain','A Map of Home','Night Train'],movies:['Night Train','The Last Signal','The Inland Sea','A Room of Dreams','Summer Rain','Neon Avenue','The Astronomer','The Quiet City'],music:['Violet Hour','Side A','Slow Morning','Coastline','Night Drive','Golden Days','The Quiet Sessions','Signals','Tidepool','Velvet Sky'],games:['Pixel Trails','Moon Runner','Valley Quest','The Long Road','Cloud City'],art:['Study in Ochre','Cloud Studies','A Sunday Exhibition']};
   const demoColors=['#834d3e','#30605c','#db9b4f','#3e4a68','#7c8054','#8a5d42','#366d7e','#b7a17d'];
@@ -83,16 +83,51 @@
     });
     if(screenCategory){const items=media[screenCategory];AnthologyRoom.screen(screenCategory,items[selectedCategory===screenCategory?selectedIndex:0],items.length);}
     if($('collectionDialog').open)renderCollection();
-    if(monitorMode)renderMonitor();
+    if(monitorMode)renderMonitor();if(objectMode)renderObject();
   }
   function selectObject(category,id){
     if((category==='movies'||category==='games')&&window.AnthologyRoom.zoomMonitor){
-      selectedCategory=category;monitorMode=category;const items=collection(category);
+      if(objectMode)exitObject();selectedCategory=category;monitorMode=category;const items=collection(category);
       selectedIndex=Math.max(0,items.findIndex(e=>e.id===id));screenCategory=category;
       renderMonitor();window.AnthologyRoom.zoomMonitor(category,items[selectedIndex],items.length);return;
     }
     if(monitorMode)exitMonitor();
+    if((category==='books'||category==='music')&&window.AnthologyRoom.zoomObject){
+      selectedCategory=category;objectMode=category;const items=collection(category);
+      selectedIndex=Math.max(0,items.findIndex(e=>e.id===id));renderObject();
+      AnthologyRoom.zoomObject(category,items[selectedIndex]);return;
+    }
+    if(objectMode)exitObject();
     if(window.AnthologyRoom.focus)window.AnthologyRoom.focus(category,id,()=>openCollection(category,id));else openCollection(category,id);
+  }
+  function exitObject(){objectMode=null;$('objectInterface').hidden=true;AnthologyRoom.home?.();}
+  function renderObject(){
+    const category=objectMode;if(!category)return;
+    const root=$('objectInterface'),items=collection(category);selectedIndex=Math.max(0,Math.min(selectedIndex,items.length-1));
+    const entry=items[selectedIndex],music=category==='music';root.dataset.media=category;root.replaceChildren();
+    const left=el('div','object-left'),right=el('div','object-right');
+    if(music){
+      const disc=el('div','open-disc');disc.style.setProperty('--disc-color',safeColor(entry?.color));const label=el('span','disc-label',entry?.title||'CD COLLECTION');disc.append(label);left.append(disc);
+      left.append(el('p','object-subtitle',entry?.creator||'The album collection'));
+    }else{
+      left.append(el('p','object-kicker','ANTHOLOGY · BOOKS'),el('h2','object-title',entry?.title||'Your bookshelf'));
+      left.append(el('p','object-subtitle',[entry?.creator,entry?.year].filter(Boolean).join(' · ')||'A place for your reading memories.'));
+      if(entry?.cover&&safeCover(entry.cover)){const im=el('img','object-book-cover');im.alt='';im.src=safeCover(entry.cover);left.append(im);}
+      else left.append(el('div','object-rule'));
+    }
+    const back=el('button','object-back','← Back to room');back.onclick=exitObject;right.append(back);
+    if(entry){
+      right.append(el('p','object-kicker',entry.date?'LOGGED '+entry.date:'YOUR REVIEW'),el('h3','object-review-title',music?entry.title:'My review'));
+      right.append(el('div','object-rating',entry.rating==null?'Not rated':'★'.repeat(Math.round(entry.rating))+'☆'.repeat(5-Math.round(entry.rating))+' '+entry.rating+'/5'));
+      if(entry.notes)right.append(el('p','object-notes',entry.notes));else right.append(el('p','object-notes','No notes yet.'));
+      const controls=el('div','object-pager');const prev=el('button','','‹ Prev'),next=el('button','','Next ›');
+      prev.disabled=items.length<2;next.disabled=items.length<2;
+      function go(d){selectedIndex=(selectedIndex+d+items.length)%items.length;renderObject();AnthologyRoom.select?.(category,items[selectedIndex]);}
+      prev.onclick=()=>go(-1);next.onclick=()=>go(1);controls.append(prev,el('span','',(selectedIndex+1)+' / '+items.length),next);right.append(controls);
+      if(!demo){const edit=el('button','object-edit','Edit / rate');edit.onclick=()=>openEntry(category,entry);right.append(edit);}
+    }else{right.append(el('h3','object-review-title','Nothing logged yet'),el('p','object-notes',categories[category].empty));}
+    if(!demo){const add=el('button','object-add',music?'＋ Log an album':'＋ Log a book');add.onclick=()=>openEntry(category);right.append(add);}
+    root.append(left,right);
   }
   function exitMonitor(){
     monitorMode=null;$('monitorInterface').hidden=true;
@@ -190,7 +225,7 @@
       }else{saved=saved.filter(e=>e.category!==category||e.id!==id);saved.push(record);if(!persist())throw Error('Browser storage is unavailable; export the collection before leaving.');}
       if($('yearFilter').value!=='all'&&!record.date.startsWith($('yearFilter').value))$('yearFilter').value='all';
       selectedCategory=category;selectedIndex=Math.max(0,collection(category).findIndex(e=>e.id===id));render();status(serverMode?'SAVED TO CONTENT / '+category.toUpperCase():'SAVED IN THIS BROWSER');
-      $('entryDialog').close();if(monitorMode){monitorMode=category;renderMonitor();updateScreen();}else if(!openedCollection&&!$('collectionDialog').open){if(category==='movies'||category==='games')selectObject(category,id);else openCollection(category,id);}
+      $('entryDialog').close();if(objectMode){objectMode=category;renderObject();AnthologyRoom.select?.(category,record);}else if(monitorMode){monitorMode=category;renderMonitor();updateScreen();}else if(!openedCollection&&!$('collectionDialog').open){if(['movies','games','music','books'].includes(category))selectObject(category,id);else openCollection(category,id);}
     }catch(e){$('formMessage').textContent=e.message;}finally{button.disabled=false;}
   };
   const activate=(target)=>{
@@ -207,7 +242,7 @@
   $('collectionDialog').addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowLeft'?-1:1);}});
   $('yearFilter').onchange=()=>{selectedIndex=0;render();};
   $('newEntry').onclick=()=>openEntry();$('addCategory').onclick=()=>openEntry(selectedCategory);
-  $('demoToggle').onclick=()=>{if(monitorMode)exitMonitor();demo=!demo;selectedIndex=0;screenCategory=null;AnthologyRoom.screen(null);$('yearFilter').value='all';render();status(demo?'PREVIEW ONLY • YOUR REAL COLLECTION IS UNCHANGED':undefined);};
+  $('demoToggle').onclick=()=>{if(monitorMode)exitMonitor();if(objectMode)exitObject();demo=!demo;AnthologyRoom.clearSelection?.();selectedIndex=0;screenCategory=null;AnthologyRoom.screen(null);$('yearFilter').value='all';render();status(demo?'PREVIEW ONLY • YOUR REAL COLLECTION IS UNCHANGED':undefined);};
   let lampOn=true;
   function setLamp(){lampOn=!lampOn;$('room').classList.toggle('is-dark',!lampOn);$('lampToggle').textContent=lampOn?'☀ Lamp on':'☾ Lamp off';$('lampToggle').setAttribute('aria-pressed',String(lampOn));}
   $('lampToggle').onclick=setLamp;$('resetScreen').onclick=()=>{if(monitorMode)exitMonitor();screenCategory=null;AnthologyRoom.screen(null);document.querySelector('#main-screen').closest('[data-media]').dataset.media='games';document.querySelector('#main-screen').closest('[data-media]').setAttribute('aria-label','Open games');document.querySelector('#portrait-screen').closest('[data-media]').dataset.media='movies';document.querySelector('#portrait-screen').closest('[data-media]').setAttribute('aria-label','Open film and TV');};
@@ -233,7 +268,7 @@
   $('yearMount').append(document.querySelector('.collection-summary'));
   $('backupMount').append($('importButton'),$('exportButton'),$('importFile'));
   $('roomSettings').onclick=()=>$('settingsDialog').showModal();
-  $('roomLog').onclick=()=>openEntry(monitorMode||'books');$('roomPreview').onclick=()=>$('demoToggle').click();
+  $('roomLog').onclick=()=>openEntry(objectMode||monitorMode||'books');$('roomPreview').onclick=()=>$('demoToggle').click();
   let photoIndex=0;
   function openPhoto(i){
     photoIndex=((i%3)+3)%3;
@@ -250,7 +285,7 @@
   }
   $('photoPrev').onclick=()=>openPhoto(photoIndex-1);$('photoNext').onclick=()=>openPhoto(photoIndex+1);
   $('photoDialog').addEventListener('close',()=>AnthologyRoom.home?.());
-  $('entryDialog').addEventListener('close',()=>{if(!monitorMode&&!$('collectionDialog').open)AnthologyRoom.home?.();});
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&monitorMode&&!$('entryDialog').open&&!$('settingsDialog').open){e.preventDefault();exitMonitor();}});
+  $('entryDialog').addEventListener('close',()=>{if(!monitorMode&&!objectMode&&!$('collectionDialog').open)AnthologyRoom.home?.();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(monitorMode||objectMode)&&!$('entryDialog').open&&!$('settingsDialog').open){e.preventDefault();if(monitorMode)exitMonitor();else exitObject();}});
   $('currentYear').textContent=currentYear;load();
 })();

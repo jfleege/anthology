@@ -11,7 +11,7 @@ python3 serve.py
 Open **http://127.0.0.1:8000**. Click the bookshelf, DVD deck, CD tower, Xbox, posters, or either monitor, or choose a collection below the desk. Click the notepad or the Log control to add an entry or edit ratings right from the site. The local server writes JSON into the associated content folder and regenerates its index automatically. It binds to loopback only and doesn't commit or push to GitHub.
 
 - Books become individual colored spines on two shelves.
-- Film and TV entries build a messy DVD stack, and games stack next to the Xbox. Games use the widescreen monitor; films/TV use the portrait monitor list. Click media for camera focus animations: books and CDs move onto the green mat; games and films fill their respective monitor screens with an inline list and a Back to Room control.
+- Film and TV entries build a messy DVD stack, and games stack next to the Xbox. Games use the widescreen monitor; films/TV use the portrait monitor list. Click media for camera focus animations: books and CDs fly onto the green mat, open, and are viewed overhead with editable details on their surfaces; games and films fill their respective monitor screens with an inline list and a Back to Room control.
 - Albums fill the physical CD rack. Browse the collection with Previous/Next or arrow keys for the jewel-case flip effect.
 - Art logs add miniature prints. The blank poster collage, slatted wood accent wall, and three original vector interpretations of personal photos are part of the coded room.
 - Click a framed wall memory to enlarge its coded illustration. Use the lamp, 16-bit/smooth 3D and screen controls, or the **Preview** button. Preview entries are fictional and never saved.

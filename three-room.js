@@ -11,7 +11,7 @@ if(renderer){
 const scene=new T.Scene();scene.background=new T.Color('#8e624c');
 const cam=new T.PerspectiveCamera(56,16/9,.03,30);
 const homePos=V(0,2.10,3.12),homeLook=V(0,1.73,-1.02);
-let look=homeLook.clone(),goalPos=homePos.clone(),goalLook=homeLook.clone(),pixel=true,focusTimer=null;
+let look=homeLook.clone(),goalPos=homePos.clone(),goalLook=homeLook.clone(),goalUp=V(0,1,0),pixel=true,focusTimer=null;
 cam.position.copy(homePos);cam.lookAt(look);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
 renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.13;
@@ -74,12 +74,12 @@ for(let r=0;r<5;r++)for(let i=0;i<14;i++){if(r===4&&i>=4&&i<=8)continue;const x=
 box(kb,.59,.038,.084,-.095,.055,.201,mat('#ce8d38'));
 const mouse=group(scene,1.06,deskY+.02,-.35);mouse.rotation.y=-.14;sphere(mouse,.17,0,.052,0,cream,.60,.36,1.08);box(mouse,.012,.028,.082,0,.104,-.02,dark);
 const notebook=group(scene,-1.71,deskY+.018,.10);notebook.rotation.y=.28;notebook.userData.action='log';clickable.push(notebook);box(notebook,.47,.028,.35,0,0,0,warm);box(notebook,.45,.02,.33,0,.025,0,paper);for(let i=0;i<7;i++)box(notebook,.35,.001,.003,-.015,.036,-.12+i*.039,mat('#9a9b89'));
-bar(scene,V(-1.74,deskY+.04,.37),V(-1.22,deskY+.04,.12),.013,mat('#cf9a3f'));const cable=mesh(scene,new T.TorusGeometry(.12,.014,8,28),dark,1.56,deskY+.018,.13);cable.rotation.x=Math.PI/2;
+bar(scene,V(-1.74,deskY+.04,.37),V(-1.22,deskY+.04,.12),.013,mat('#cf9a3f'));
 // Single clamp and genuinely articulated monitor arms.
 box(scene,.32,.055,.24,.94,deskY+.03,-1.63,dark);bar(scene,V(.94,deskY+.06,-1.63),V(.94,2.20,-1.63),.045,metal);
 const joint=(a,b,c)=>{bar(scene,a,b,.048,dark);bar(scene,b,c,.048,dark);sphere(scene,.067,...b.toArray(),metal);};
 joint(V(.94,1.77,-1.63),V(.24,1.50,-1.52),V(-.2,1.95,-1.25));joint(V(.94,2.03,-1.63),V(1.55,1.92,-1.40),V(1.95,1.95,-1.25));
-const screenTex={};let monitorFocus=null;const monitorInterface=document.getElementById("monitorInterface");
+const screenTex={};let monitorFocus=null,objectFocus=null;const monitorInterface=document.getElementById("monitorInterface"),objectInterface=document.getElementById('objectInterface');
 function monitor(name,x,y,z,w,h,angle){
   const g=group(scene,x,y,z);g.rotation.y=angle;mark(g,name==='main'?'games':'movies');
   box(g,w+.10,h+.10,.12,0,0,0,dark);box(g,w+.018,h+.018,.018,0,0,.069,black);box(g,.12,.08,.08,0,0,-.10,metal);
@@ -88,8 +88,8 @@ function monitor(name,x,y,z,w,h,angle){
 }
 const mainMonitor=monitor('main',-.22,1.91,-1.20,2.42,1.36,.015),portraitMonitor=monitor('portrait',1.57,1.91,-1.16,.79,1.33,-.13);
 const deck=mark(group(scene,-.25,deskY+.105,-1.12),'movies');box(deck,1.88,.21,.53,0,0,0,dark);box(deck,1.85,.17,.016,0,0,.273,black);box(deck,.76,.067,.019,-.44,.022,.284,metal);box(deck,.75,.065,.019,.47,.022,.284,dark);frontLabel(deck,.56,.055,.47,.023,.296,'DVD VIDEO','#141d20','');frontLabel(deck,.53,.043,-.44,-.057,.296,'00:00','#26392f','');for(let i=0;i<4;i++)box(deck,.063,.026,.025,.42+i*.105,-.057,.291,metal);
-const xbox=mark(group(scene,2.80,deskY+.45,-1.01),'games');box(xbox,.43,.90,.43,0,0,0,charcoal);for(let i=0;i<6;i++)for(let j=0;j<6;j++)cyl(xbox,.014,.014,.006,-.16+i*.063,.453,-.16+j*.062,black,8);box(xbox,.023,.37,.012,-.15,-.15,.223,black);sphere(xbox,.037,-.134,.34,.226,new T.MeshBasicMaterial({color:'#91b990'}),1,1,.2);
-const controller=mark(group(scene,2.48,deskY+.075,-.04),'games');controller.rotation.y=.16;sphere(controller,.19,0,.006,0,dark,1.4,.37,.80);sphere(controller,.12,-.18,-.009,.10,dark,.6,.52,1.35);sphere(controller,.12,.18,-.009,.10,dark,.6,.52,1.35);for(const [x,z] of [[-.14,-.04],[.075,.052]]){cyl(controller,.047,.049,.036,x,.067,z,metal);cyl(controller,.036,.036,.012,x,.09,z,black);}for(let i=0;i<4;i++){let a=i*Math.PI/2;cyl(controller,.014,.014,.021,.17+Math.cos(a)*.037,.071,-.04+Math.sin(a)*.037,mat(['#9d6a57','#c3ae52','#5b8299','#75935b'][i]),10);}
+const xbox=mark(group(scene,2.57,deskY+.45,-1.01),'games');box(xbox,.43,.90,.43,0,0,0,charcoal);for(let i=0;i<6;i++)for(let j=0;j<6;j++)cyl(xbox,.014,.014,.006,-.16+i*.063,.453,-.16+j*.062,black,8);box(xbox,.023,.37,.012,-.15,-.15,.223,black);sphere(xbox,.037,-.134,.34,.226,new T.MeshBasicMaterial({color:'#91b990'}),1,1,.2);
+const controller=mark(group(scene,3.03,deskY+.075,-.42),'games');controller.rotation.y=-.16;sphere(controller,.19,0,.006,0,dark,1.4,.37,.80);sphere(controller,.12,-.18,-.009,.10,dark,.6,.52,1.35);sphere(controller,.12,.18,-.009,.10,dark,.6,.52,1.35);for(const [x,z] of [[-.14,-.04],[.075,.052]]){cyl(controller,.047,.049,.036,x,.067,z,metal);cyl(controller,.036,.036,.012,x,.09,z,black);}for(let i=0;i<4;i++){let a=i*Math.PI/2;cyl(controller,.014,.014,.021,.17+Math.cos(a)*.037,.071,-.04+Math.sin(a)*.037,mat(['#9d6a57','#c3ae52','#5b8299','#75935b'][i]),10);}
 const rack=mark(group(scene,-2.03,deskY+.57,-1.15),'music');box(rack,.59,1.14,.055,0,0,-.223,dark);box(rack,.045,1.14,.48,-.285,0,0,dark);box(rack,.045,1.14,.48,.285,0,0,dark);box(rack,.59,.075,.48,0,.558,0,dark);box(rack,.62,.07,.50,0,-.585,0,dark);for(let i=0;i<16;i++)box(rack,.54,.014,.41,0,-.50+i*.064,.03,metal);box(rack,.055,1.04,.064,-.27,0,.24,metal);box(rack,.055,1.04,.064,.27,0,.24,metal);frontLabel(rack,.26,.046,0,.527,.264,'COMPACT DISC','#323432');
 // Frames from the vector interpretations, not the original photos.
 const photoArt=window.AnthologyWallArt||[];
@@ -122,8 +122,9 @@ function drawEntries(data){Object.assign(collections,data);
     });
   });
   (data.music||[]).slice(0,16).forEach((e,i)=>{const g=caseBox(contents.music,e,i,.47,.043,.39);g.position.copy(rack.position).add(V(0,-.47+i*.064,.045));g.rotation.y=(i%3-1)*.014;mark(g,'music',e.id);mediaMeshes.music.push(g);});
-  for(const k of ['movies','games']){(data[k]||[]).slice(0,24).forEach((e,i)=>{const row=i%7,col=Math.floor(i/7),isMovie=k==='movies';const g=caseBox(contents[k],e,i,isMovie?.48:.40,.047,isMovie?.34:.32);
-    g.position.set((isMovie?1.56:2.19)+col*(isMovie?.36:.35)+(i%3-1)*.037,deskY+.026+row*.046,isMovie?-.47:-.53+(col%2)*.14);g.rotation.y=(i*17%19-9)*.018;mark(g,k,e.id);mediaMeshes[k].push(g);
+  for(const k of ['movies','games']){(data[k]||[]).slice(0,24).forEach((e,i)=>{const isMovie=k==='movies',row=isMovie?Math.floor(i/2)%7:i%7,col=isMovie?(i%2)+2*Math.floor(i/14):Math.floor(i/7);const g=caseBox(contents[k],e,i,isMovie?.48:.40,.047,isMovie?.34:.32);
+    const leftMovie=isMovie&&col%2===1;const x=isMovie?(leftMovie?-2.61:1.99)+Math.floor(col/2)*(leftMovie?.19:.24):2.32+col*.19;
+    g.position.set(x+(i%3-1)*.03,deskY+.026+row*.046,isMovie?(leftMovie?-.98:-.76):-.22+(col%2)*.10);g.rotation.y=(leftMovie?.32:isMovie?-.13:.12)+(i*17%19-9)*.014;mark(g,k,e.id);mediaMeshes[k].push(g);
   });}
   (data.art||[]).slice(0,3).forEach((e,i)=>{const g=group(contents.art,-.91+i*.29,2.86+(i%2)*.19,-2.02);box(g,.27,.38,.035,0,0,0,dark);frontLabel(g,.23,.34,0,0,.026,e.title,cOf(e,i));mark(g,'art',e.id);mediaMeshes.art.push(g);});
 }
@@ -144,21 +145,55 @@ function updateScreens(category,entry,count){activeScreen=category;
 }
 // When a book is selected, a physical two-page prop comes forward onto the desk.
 function popProp(category,entry){
-  if(selectedProp){scene.remove(selectedProp);selectedProp=null;}if(!entry||!['books','music'].includes(category))return;
+  if(selectedProp){scene.remove(selectedProp);selectedProp=null;}if(!['books','music'].includes(category))return;
+  const item=entry||{title:category==='books'?'Your book':'Your CD',creator:'',color:'#17616d'};
   selectedProp=group(scene);propProgress=0;
+  const width=category==='books'?.28:.27,depth=category==='books'?.37:.30;
+  const left=group(selectedProp,-width/2,0,0),right=group(selectedProp,width/2,0,0);
+  const binding=category==='books'?mat(cOf(item,0)):charcoal;
+  for(const panel of [left,right]){
+    box(panel,width,.017,depth,0,0,0,binding);
+    box(panel,width*.94,.016,depth*.95,0,.018,0,category==='books'?paper:mat('#b4b6ac',.55));
+  }
   if(category==='books'){
-    const left=group(selectedProp,-.135,0,0),right=group(selectedProp,.135,0,0);box(left,.27,.022,.36,0,0,0,mat(cOf(entry,0)));box(right,.27,.022,.36,0,0,0,mat(cOf(entry,0)));box(left,.25,.026,.34,0,.023,0,paper);box(right,.25,.026,.34,0,.023,0,paper);
-    const t=labelTexture(entry.title,entry.creator,'#e4d0a7');const p=plane(right,.22,.31,0,.038,0,new T.MeshBasicMaterial({map:t}));p.rotation.x=-Math.PI/2;for(let i=0;i<7;i++)box(left,.185,.001,.004,0,.038,-.12+i*.032,mat('#a2977d'));bookOpen={left,right};
-  }else{bookOpen=null;const m=caseBox(selectedProp,entry,0,.35,.042,.35);m.rotation.y=.08;const cd=cyl(selectedProp,.14,.14,.006,.07,.035,.015,mat('#98a9a8',.23,.65));cyl(selectedProp,.022,.022,.008,.07,.04,.015,black);const ring=mesh(selectedProp,new T.TorusGeometry(.095,.002,6,30),cream,.07,.041,.015);ring.rotation.x=Math.PI/2;}
-  let origin=mediaMeshes[category].find(o=>o.userData.entry===entry.id)?.position;
-  selectedProp.userData.start=(origin||V(-2,2.5,-1.5)).clone();selectedProp.userData.end=V(-.35,deskY+.055,.115);selectedProp.position.copy(selectedProp.userData.start);
+    for(let i=0;i<7;i++)box(left,.19,.001,.003,0,.028,-.12+i*.032,mat('#a2977d'));
+    const p=plane(right,.22,.31,0,.029,0,new T.MeshBasicMaterial({map:labelTexture(item.title,item.creator,'#e4d0a7')}));p.rotation.x=-Math.PI/2;
+  }else{
+    const cd=cyl(left,.116,.116,.006,0,.030,0,mat('#98a9a8',.25,.7));cyl(left,.021,.021,.008,0,.036,0,black);const ring=mesh(left,new T.TorusGeometry(.079,.002,6,30),cream,0,.035,0);ring.rotation.x=Math.PI/2;
+  }
+  bookOpen={left,right};
+  let origin=mediaMeshes[category].find(o=>o.userData.entry===item.id)?.position;
+  selectedProp.userData.start=(origin||V(category==='books'?-2.0:-2.03,category==='books'?2.5:1.5,-1.5)).clone();
+  selectedProp.userData.end=V(-.35,deskY+.043,.115);selectedProp.userData.category=category;
+  selectedProp.position.copy(selectedProp.userData.start);
+}
+function zoomObject(category,entry){
+  clearTimeout(focusTimer);clearTimeout(focusFollow);monitorFocus=null;monitorInterface.hidden=true;monitorInterface.classList.remove('ready');
+  objectFocus=category;objectInterface.hidden=false;objectInterface.classList.remove('ready');
+  const pair=targets[category];goalPos=pair[0].clone();goalLook=pair[1].clone();goalUp=V(0,1,0);
+  popProp(category,entry);
+  const continueZoom=()=>{const width=category==='books'?.56:.54,depth=category==='books'?.37:.30;const f=Math.tan(cam.fov*Math.PI/360);const height=Math.max(depth,width/cam.aspect)/(2*f*.85);
+    const end=selectedProp.userData.end;goalPos=V(end.x,end.y+.029+height,end.z+.001);goalLook=V(end.x,end.y+.029,end.z);goalUp=V(0,0,-1);
+  };
+  if(motion)continueZoom();else focusFollow=setTimeout(continueZoom,490);
+}
+function alignObject(){
+  if(!objectFocus||!selectedProp)return;
+  const w=objectFocus==='books'?.56:.54,d=objectFocus==='books'?.37:.30;
+  const corners=[V(-w/2,.031,-d/2),V(w/2,.031,-d/2),V(-w/2,.031,d/2),V(w/2,.031,d/2)].map(p=>selectedProp.localToWorld(p).project(cam));
+  const rw=room.clientWidth,rh=room.clientHeight;
+  const xs=corners.map(p=>(p.x+1)*rw/2),ys=corners.map(p=>(1-p.y)*rh/2);
+  const x=Math.min(...xs),y=Math.min(...ys),width=Math.max(...xs)-x,height=Math.max(...ys)-y;
+  if(width<40||height<40)return;
+  Object.assign(objectInterface.style,{left:x+'px',top:y+'px',width:width+'px',height:height+'px'});
+  objectInterface.classList.toggle('ready',propProgress>.94&&cam.position.distanceTo(goalPos)<.07&&look.distanceTo(goalLook)<.04&&cam.up.distanceTo(goalUp)<.08);
 }
 const targets={books:[V(-1.63,2.48,1.75),V(-1.70,2.40,-1.72)],music:[V(-2.0,1.65,1.12),V(-2.03,1.48,-1.10)],movies:[V(.75,1.98,2.05),V(.63,1.89,-1.16)],games:[V(.04,2.10,2.08),V(-.20,1.90,-1.18)],art:[V(-1.94,2.90,1.45),V(-1.94,2.90,-2.0)]};
-function returnHome(){clearTimeout(focusTimer);clearTimeout(focusFollow);monitorFocus=null;monitorInterface.hidden=true;monitorInterface.classList.remove('ready');goalPos=homePos.clone();goalLook=homeLook.clone();}
+function returnHome(){clearTimeout(focusTimer);clearTimeout(focusFollow);monitorFocus=null;objectFocus=null;monitorInterface.hidden=true;objectInterface.hidden=true;monitorInterface.classList.remove('ready');objectInterface.classList.remove('ready');goalPos=homePos.clone();goalLook=homeLook.clone();goalUp=V(0,1,0);}
 function zoomMonitor(category,entry,count){
   clearTimeout(focusTimer);clearTimeout(focusFollow);
   updateScreens(category,entry,count);
-  const name=category==='games'?'main':'portrait';const info=screenTex[name];
+  objectFocus=null;objectInterface.hidden=true;objectInterface.classList.remove('ready');goalUp=V(0,1,0);const name=category==='games'?'main':'portrait';const info=screenTex[name];
   monitorFocus=name;monitorInterface.hidden=false;monitorInterface.classList.remove('ready');
   // Align the camera to the actual display's normal, then fill the viewport.
   const v=Math.tan(cam.fov*Math.PI/360), fit=Math.max(info.h,info.w/cam.aspect)/(2*v*0.86);
@@ -177,7 +212,7 @@ function alignMonitor(){
 }
 function focus(category,id,action){
   const pair=targets[category];if(!pair){action();return;}clearTimeout(focusTimer);clearTimeout(focusFollow);
-  const entry=(collections[category]||[]).find(e=>e.id===id)||(collections[category]||[])[0];goalPos=pair[0].clone();goalLook=pair[1].clone();if(category==='books'||category==='music')popProp(category,entry);
+  const entry=(collections[category]||[]).find(e=>e.id===id)||(collections[category]||[])[0];goalUp=V(0,1,0);goalPos=pair[0].clone();goalLook=pair[1].clone();if(category==='books'||category==='music')popProp(category,entry);
   if(['movies','games'].includes(category))updateScreens(category,entry,(collections[category]||[]).length);
   if(entry&&['books','music'].includes(category)&&!motion){
     const x=-.35;
@@ -192,11 +227,11 @@ new ResizeObserver(resize).observe(room);resize();
 const toggle=document.createElement('button');toggle.textContent='▦ 16-bit on';toggle.id='pixelToggle';toggle.setAttribute('aria-pressed','true');document.querySelector('.scene-actions').prepend(toggle);
 toggle.onclick=()=>{pixel=!pixel;renderer.domElement.classList.toggle('pixel',pixel);toggle.textContent=pixel?'▦ 16-bit on':'▦ Smooth 3D';toggle.setAttribute('aria-pressed',String(pixel));resize();};
 const clock=new T.Clock();
-renderer.setAnimationLoop(()=>{const dt=Math.min(.05,clock.getDelta()),t=motion?1:1-Math.exp(-dt*7);cam.position.lerp(goalPos,t);look.lerp(goalLook,t);cam.lookAt(look);
+renderer.setAnimationLoop(()=>{const dt=Math.min(.05,clock.getDelta()),t=motion?1:1-Math.exp(-dt*7);cam.position.lerp(goalPos,t);look.lerp(goalLook,t);cam.up.lerp(goalUp,t).normalize();cam.lookAt(look);
   const now=!room.classList.contains('is-dark');if(now!==lightOn){lightOn=now;taskLight.intensity=now?15:0;glowing.color.set(now?'#ffe3a4':'#453b2f');ambient.intensity=now?1.65:1.0;mainLight.intensity=now?1.65:.65;}
   if(selectedProp){propProgress=Math.min(1,propProgress+dt*1.65);let t=motion?1:propProgress*propProgress*(3-2*propProgress);selectedProp.position.lerpVectors(selectedProp.userData.start,selectedProp.userData.end,t);selectedProp.position.y+=Math.sin(t*Math.PI)*.48;if(bookOpen){bookOpen.left.rotation.z=(1-t)*1.35;bookOpen.right.rotation.z=-(1-t)*1.35;}}
-  renderer.render(scene,cam);alignMonitor();
+  renderer.render(scene,cam);alignMonitor();alignObject();
 });
-window.AnthologyRoom={render(data){old.render(data);drawEntries(data);if(activeScreen)updateScreens(activeScreen,collections[activeScreen]?.find(e=>e.id===screenSelections[activeScreen]?.entryId),collections[activeScreen]?.length||0);},screen(category,entry,count){old.screen(category,entry,count);updateScreens(category,entry,count);},focus,zoomMonitor,home:returnHome,select(category,entry){if((category==='books'||category==='music')&&entry)popProp(category,entry);}};
+window.AnthologyRoom={render(data){old.render(data);drawEntries(data);if(activeScreen)updateScreens(activeScreen,collections[activeScreen]?.find(e=>e.id===screenSelections[activeScreen]?.entryId),collections[activeScreen]?.length||0);},screen(category,entry,count){old.screen(category,entry,count);updateScreens(category,entry,count);},focus,zoomMonitor,zoomObject,home:returnHome,clearSelection(){if(selectedProp){scene.remove(selectedProp);selectedProp=null;bookOpen=null;}},select(category,entry){if((category==='books'||category==='music')&&entry)popProp(category,entry);}};
 window.Anthology.refresh();
 }

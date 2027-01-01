@@ -119,7 +119,7 @@
     <g transform="translate(396 843) rotate(-38)" filter="url(#smallShadow)"><rect width="116" height="8" rx="2" fill="#d89c37"/><rect x="8" width="99" height="2" fill="#ffcb58"/><path d="M116 0l14 4-14 4Z" fill="#ccb087"/><path d="M125 2l5 2-5 1Z" fill="#3b322d"/><rect x="-7" width="9" height="8" rx="2" fill="#bb725b"/></g>
     <g transform="translate(1137 821)" pointer-events="none" filter="url(#smallShadow)"><ellipse cx="28" cy="1" rx="42" ry="15" fill="none" stroke="#302725" stroke-width="5"/><ellipse cx="28" cy="1" rx="33" ry="10" fill="none" stroke="#4c3930" stroke-width="4"/><path d="M69 2c17 12 12 25 43 24" fill="none" stroke="#292222" stroke-width="4"/><rect x="109" y="21" width="17" height="9" rx="2" fill="#4f4238"/><rect x="123" y="24" width="5" height="4" fill="#c6ad87"/></g>
     <g transform="translate(487 711)" filter="url(#smallShadow)" pointer-events="none"><ellipse rx="33" ry="12" fill="#bb8f5c"/><path d="M-33 0q3 25 33 25T33 0Q0 13-33 0" fill="#88613d"/><ellipse cx="-9" cy="-4" rx="13" ry="8" fill="#375e62"/><circle cx="12" cy="-3" r="9" fill="#8e6137"/><path d="M-9-12v16m-10-8h20" stroke="#8a9990" stroke-width="1"/></g>
-    
+
     <g class="night-shade"><rect width="1600" height="900" fill="#101321"/></g>
   </svg>`;
   $('room').innerHTML = svg;
