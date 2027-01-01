@@ -61,13 +61,9 @@
       <path d="M-7-13Q-4-18 1-18L5-15-1-14Z" fill="${lit}"/>
       <path d="M-9-7Q-13-10-12-4Q-11 0-9-1M9-7Q12-9 12-4Q11 0 9-1" fill="${shadow}"/>
       ${cap?`<path d="M-12-12Q-14-26-1-27Q13-27 14-14L18-10Q8-7-13-10Z" fill="#22292b"/><path d="M-12-15q10-4 25 0" stroke="#414647" stroke-width="2" fill="none"/><path d="M-7-20l13-1M-5-22l9-1" stroke="#b8a354" stroke-width="1.3"/>`:`<path d="M-10-13Q-12-22-3-25Q8-26 12-15L9-12 4-17 1-15-4-18-8-13Z" fill="${hair}"/><path d="M-8-20q6-6 13 0M-2-23l6 4" stroke="${hairLight}" stroke-width="1" fill="none"/>`}
-      <path d="M-7-11l4-1M3-12l4 1" stroke="${hair}" stroke-width="1.05" fill="none"/>
-      <path d="M-7-9Q-5-11-3-9L-4-8H-6ZM3-9Q5-11 7-9L6-8H4Z" fill="#d9c7ae"/>
-      <rect x="-5.4" y="-9.5" width="1.7" height="1.7" fill="#55473c"/><rect x="4.1" y="-9.5" width="1.7" height="1.7" fill="#55473c"/>
-      <path d="M0-9l-1.6 4 2 .7" stroke="${shadow}" stroke-width=".9" fill="none"/>
-      <path d="M-5-3Q0 0 5-3Q4 1 0 2Q-4 1-5-3Z" fill="#874f4b"/><path d="M-3.5-2.6Q0-1.2 3.8-2.5L2.2-.8H-2.2Z" fill="#e9d9b9"/>
-      ${beard?`<path d="M-8-3l3 2 4 4 4-1 5-5-1 6-4 4H-3L-7 3Z" fill="#756a5c" opacity=".8"/><path d="M-4-2Q0 0 4-2" stroke="#e0c0ab" stroke-width=".6" fill="none"/>`:''}
-      ${glasses?`<g fill="#8da4a8" fill-opacity=".19" stroke="#333638" stroke-width=".9"><rect x="-10" y="-11" width="9" height="6.5" rx="1.3"/><rect x="1" y="-11" width="9" height="6.5" rx="1.3"/><path d="M-1-9h2"/></g><path d="M-9-10h5M2-10h5" stroke="#b6cfbc" stroke-width=".8" opacity=".8"/>`:''}
+      <path d="M-6-9h2m7 0h2" stroke="#66534a" stroke-width=".85" stroke-linecap="round"/>
+      <path d="M-2.8-2q2.8 1.5 5.6 0" stroke="#986d60" stroke-width=".65" stroke-linecap="round" fill="none"/>
+      ${glasses?`<g fill="#8da4a8" fill-opacity=".08" stroke="#444843" stroke-width=".75"><rect x="-9" y="-10.4" width="8" height="5.5" rx="1.4"/><rect x="1" y="-10.4" width="8" height="5.5" rx="1.4"/><path d="M-1-9h2"/></g>`:''}
       <path d="M0 13l0 33" stroke="${coatDark}" stroke-width=".9" opacity=".9"/>
     </g>`;
   };
@@ -76,8 +72,8 @@
     <path d="M0 32L100 22V100H0Z" fill="url(#beachsea)"/><path d="M0 37L19 34Q32 43 18 55Q11 67 47 81L72 100H0Z" fill="#d3c6b4"/><path d="M0 43Q32 34 22 51Q10 62 40 76" stroke="#eee0c3" stroke-width="1.1" fill="none"/>
     ${Array.from({length:34},(_,i)=>{let y=33+i*1.55,x=(i*17)%42+27;return `<path d="M${x} ${y}h${22+i%13}" stroke="${i%3?'#819797':'#e3c4a0'}" stroke-opacity=".65" stroke-width=".34"/>`;}).join('')}
     <path d="M30 31l8 33 15 13-20-1-10-13z" fill="#e5b77f" opacity=".32"/>
-    ${portraitPerson(37,59,1.48,'#242d2e','#725748','#d5ab94','cap glasses')}
-    ${portraitPerson(68,71,1.39,'#c38baa','#a66c4b','#e6b59b','curly')}`;
+    ${portraitPerson(36,65,1.29,'#242d2e','#725748','#d5ab94','cap glasses')}
+    ${portraitPerson(68,73,1.21,'#c38baa','#a66c4b','#e6b59b','curly')}`;
   const cliffsMemory=`<defs><linearGradient id="cliffSky" x2="0" y2="1"><stop stop-color="#c8d3d4"/><stop offset=".5" stop-color="#9badb4"/><stop offset="1" stop-color="#a9b6b9"/></linearGradient></defs><rect width="100" height="100" fill="url(#cliffSky)"/>
     <path d="M0 4Q21 0 41 6T77 9L100 5V16Q80 13 48 18L0 14ZM0 30q31-9 54-4t46 1v8H0Z" fill="#a1b1b7" opacity=".65"/>
     <path d="M0 47l18-4 13 1 10-2 10 3 13 1 6 4 12 2 10 1 8 4v18H0Z" fill="#687e72"/>

@@ -289,7 +289,7 @@
     const art=window.AnthologyWallArt?.[photoIndex];if(!art)return;
     const target=$('photoPreview');target.replaceChildren();
     const svg='<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 100 100" preserveAspectRatio="none">'+art+'</svg>';
-    const canvas=document.createElement('canvas');canvas.width=200;canvas.height=150;canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Illustrated personal memory '+(photoIndex+1));target.append(canvas);
+    const canvas=document.createElement('canvas');const mode32=document.body.classList.contains('mode-32');const smooth=!document.body.classList.contains('pixel-mode');canvas.width=smooth?480:mode32?320:180;canvas.height=canvas.width*3/4;canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Illustrated personal memory '+(photoIndex+1));target.append(canvas);
     const img=new Image();img.onload=()=>{const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0,canvas.width,canvas.height);};img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
     $('photoCount').textContent=(photoIndex+1)+' / 3';
   }
