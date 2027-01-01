@@ -8,13 +8,13 @@ A personal media room for film & TV, books, music, video games, and art & cultur
 python3 serve.py
 ```
 
-Open **http://127.0.0.1:8000**. Click the bookshelf, DVD deck, CD tower, Xbox, posters, or either monitor, or choose a collection below the desk. Click the notepad or the Log control to add an entry or edit ratings right from the site. The local server writes JSON into the associated content folder and regenerates its index automatically. It binds to loopback only and doesn't commit or push to GitHub.
+Open **http://127.0.0.1:8000**. Click the bookshelf, DVD deck, CD tower, Xbox, posters, or either monitor, or click the collection sticky note beside the Xbox. Click the nearby notepad to add an entry or edit ratings right from the site. The local server writes JSON into the associated content folder and regenerates its index automatically. It binds to loopback only and doesn't commit or push to GitHub.
 
 - Books become individual colored spines on two shelves.
 - Films and TV build an inward-angled, irregular vertical pile immediately left of the CD tower; games build a similar pile immediately right of the Xbox. The camera returns to the single centered desk view. All logged items remain available via the monitors. Games use the widescreen monitor; films/TV use the portrait monitor list. Click media for camera focus animations: books and CDs fly onto the green mat, open, and are viewed overhead with editable details on their surfaces; games and films fill their respective monitor screens with an inline list and a Back to Room control.
 - Albums fill the physical CD rack. Browse the collection with Previous/Next or arrow keys for the jewel-case flip effect.
 - Art logs add miniature prints. The blank poster collage, slatted wood accent wall, and three original vector interpretations of personal photos are part of the coded room.
-- Click a framed wall memory to enlarge its coded illustration. Use the compact task lamp, monitor light bar, 16-bit / default 32-bit-inspired / smooth 3D and screen controls, or the **Preview** and **Max preview** buttons. Hover over physical items for a warm highlight and title. Preview entries are fictional and never saved.
+- Click a framed wall memory to enlarge its coded illustration. The floor-standing orange dome lamp and warm monitor bar are independently switchable; the small sun dial opens lighting, render (16-bit / default 32-bit-inspired / smooth 3D), and screen controls. The sticky note displays live counts and opens overhead for browsing; the logging notebook also opens with a top-down camera transition. Use **Preview** and **Max preview** to test a filled room. Hover over physical items for a warm highlight and title. Preview entries are fictional and never saved.
 - Use the gear control for year filtering and backup/import/export. Choose a year to view logs from that year, or All time. Entries without dates remain visible under All time.
 
 ## Manual entry (optional)

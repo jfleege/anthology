@@ -144,3 +144,50 @@ background:repeating-radial-gradient(circle at center,#a0b0a54b 0 2px,transparen
 .mode-32 .object-right{background:linear-gradient(90deg,#c1ae88,#efdfb8 8%,#ecdfbc)}
 .mode-32 .open-disc{clip-path:circle(50%);background:repeating-radial-gradient(circle at center,#a5b5b04a 0 1px,transparent 1px 3px),conic-gradient(#b1c9c5,#b6c4d3,#c0c8ab,#ddd0ba,#adbec3,#c5b6ce,#d1d8be,#b1c9c5)}
 .mode-32 .open-disc:before{clip-path:circle(50%)}
+
+/* Collection counts now live on a physical sticky note; navigation stays available on tap and keyboard. */
+.scene-shell{width:min(100%,calc((100dvh - 24px) * 16 / 9))}
+#statsDialog{width:min(420px,calc(100% - 30px));background:#eddb9e;color:#493a20;border:2px solid #ab8a51}
+#statsDialog .dialog-head{border-color:#936f3b40}
+#statsDialog .icon-button{color:#493a20;border-color:#936f3b60}
+#statsDialog .media-nav{width:100%;display:grid;grid-template-columns:1fr;margin:0;padding:0 18px 18px}
+#statsDialog .media-card{background:#e2cb8b;border:1px solid #9f7d4340;color:#493a20;grid-template-columns:32px 1fr auto}
+#statsDialog .media-card:hover{background:#f3e4b5}
+#statsDialog .media-card small,#statsDialog .media-card .arrow{color:#705632}
+#statsDialog .category-symbol{color:#9c592a}
+.room-tools .desk-shortcut{position:absolute;left:-10000px}
+.room-tools .desk-shortcut:focus-visible{position:static}
+@media(max-width:600px){.scene-shell{width:100%}.room-tools .desk-shortcut{position:static}}
+
+/* One small sun dial opens a fan of room controls rather than a persistent toolbar. */
+.room-menu{position:relative;pointer-events:auto}
+.room-menu summary{list-style:none;width:35px;height:35px;display:grid;place-items:center;border:1px solid #f4bb7166;border-radius:50%;background:#282822b8;color:#f4c787;font-size:23px;line-height:1;cursor:pointer;box-shadow:0 0 12px #e1a04a25}
+.room-menu summary::-webkit-details-marker{display:none}
+.room-menu[open] summary{background:#c28243;color:#252524;transform:rotate(35deg)}
+.room-menu-panel{position:absolute;right:28px;bottom:28px;display:grid;grid-template-columns:1fr 1fr;gap:7px;width:200px;padding:13px;background:#211e18ed;border:1px solid #a8784c;border-radius:25px 25px 7px 25px;box-shadow:0 8px 30px #0008}
+.room-menu:not([open]) .room-menu-panel{display:none}
+.room-menu-panel button{min-height:28px;white-space:nowrap}
+.scene-caption{background:none;padding:8px 12px;align-items:flex-end}
+.desk-paper[open]{position:fixed;top:var(--desk-center,50%);bottom:auto;left:50%;right:auto;margin:0;transform:translate(-50%,-50%);max-height:var(--desk-height,85vh);animation:none}
+.desk-paper::backdrop{background:#120e081a;backdrop-filter:none}
+#entryDialog.desk-paper{background:#e7d5af;color:#473925;border:3px solid #8d6b48;width:min(570px,90vw);box-shadow:5px 6px #493d2c80}
+#entryDialog.desk-paper .dialog-head{border-color:#a18b694f;padding:11px 18px}
+#entryDialog.desk-paper .entry-form{padding:12px 18px;gap:9px}
+#entryDialog.desk-paper input,#entryDialog.desk-paper select,#entryDialog.desk-paper textarea{background:#f6e8c8;color:#473925;border-color:#92774d80}
+#entryDialog.desk-paper label,#entryDialog.desk-paper .eyebrow,#entryDialog.desk-paper #formMessage{color:#715b3e}
+#entryDialog.desk-paper .icon-button,#entryDialog.desk-paper .quiet{color:#59452b;border-color:#93784f80}
+#entryDialog.desk-paper .entry-form textarea{min-height:50px}
+
+#entryDialog.desk-paper fieldset legend,#entryDialog.desk-paper .clear-rating{color:#715b3e}
+#entryDialog.desk-paper .rating-input button.selected{color:#a35d20}
+@media(min-width:740px){
+ #entryDialog.desk-paper .entry-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 14px}
+ #entryDialog.desk-paper .entry-form input,#entryDialog.desk-paper .entry-form select{padding:7px 8px;min-height:30px}
+ #entryDialog.desk-paper .entry-form .field-row{display:grid;grid-template-columns:1fr 1.2fr;gap:6px}
+ #entryDialog.desk-paper .entry-form label:has(textarea){grid-column:2}
+ #entryDialog.desk-paper .entry-form textarea{height:50px;min-height:50px;resize:vertical}
+ #entryDialog.desk-paper .entry-form .form-message,#entryDialog.desk-paper .entry-form .form-actions{grid-column:1/-1}
+ #entryDialog.desk-paper .rating-input{gap:2px}
+ #entryDialog.desk-paper .rating-input button{padding:3px;font-size:20px}
+ #entryDialog.desk-paper .rating-input button.clear-rating{font-size:10px}
+}

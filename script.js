@@ -21,7 +21,7 @@
     catch {}
     return '';
   }
-  window.Anthology={safeCover,refresh:()=>render(),toggleLamp:()=>setLamp(),selectObject:(k,id)=>selectObject(k,id),openPhoto:i=>openPhoto(i),openLog:()=>{if(demo)$("demoToggle").click();openEntry();}};
+  window.Anthology={safeCover,refresh:()=>render(),toggleLamp:()=>setLamp(),selectObject:(k,id)=>selectObject(k,id),openPhoto:i=>openPhoto(i),openStats:()=>openDeskNote('stats'),openLog:()=>openDeskNote('log')};
   const clean=(value,n=160)=>String(value??'').slice(0,n).trim();
   const slug=value=>String(value).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,65)||'entry';
   const validId=id=>typeof id==='string' && /^[a-zA-Z0-9_-]{1,100}$/.test(id);
@@ -209,6 +209,20 @@
   function setRating(value){$('entryForm').elements.rating.value=value??'';$('ratingInput').querySelectorAll('[data-rating]').forEach(b=>{const active=Number(b.dataset.rating)<=Number(value||0);b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));});}
   for(let i=1;i<=5;i++){const b=el('button','','★');b.type='button';b.dataset.rating=i;b.setAttribute('aria-label',i+' stars');b.onclick=()=>setRating(i);$('ratingInput').append(b);}
   const unrate=el('button','clear-rating','Clear');unrate.type='button';unrate.onclick=()=>setRating(null);$('ratingInput').append(unrate);
+  function openDeskNote(kind){
+    if(kind==='log'&&demo)setPreview('real');
+    const dialog=$(kind==='stats'?'statsDialog':'entryDialog');
+    if(dialog.open)return;
+    const display=()=>{const r=$('room').getBoundingClientRect();
+      dialog.style.setProperty('--desk-center',(r.top+r.height/2)+'px');
+      dialog.style.setProperty('--desk-height',Math.max(250,r.height-20)+'px');
+      dialog.classList.add('desk-paper');
+      if(kind==='stats')dialog.showModal();else openEntry();
+    };
+    if(AnthologyRoom.focusNote)AnthologyRoom.focusNote(kind,display);else display();
+  }
+  $('statsDialog').addEventListener('close',()=>{$('statsDialog').classList.remove('desk-paper');if(!$('statsDialog').dataset.browsing)AnthologyRoom.home?.();delete $('statsDialog').dataset.browsing;});
+  $('entryDialog').addEventListener('close',()=>$('entryDialog').classList.remove('desk-paper'));
   function openEntry(category='books',entry=null){
     if(demo)return;editing=entry;openedCollection=$('collectionDialog').open;if(openedCollection)$('collectionDialog').close();
     const f=$('entryForm');f.reset();f.elements.category.value=category;f.elements.category.disabled=!!entry;f.elements.title.value=entry?.title||'';
@@ -240,12 +254,13 @@
     const object=target.closest('[data-action], [data-media]');if(!object)return;
     if(object.dataset.action==='lamp'){setLamp();return;}
     if(object.dataset.action==='photo'){openPhoto(Number(object.dataset.photo));return;}
-    if(object.dataset.action==='log'){openEntry();return;}
+    if(object.dataset.action==='stats'){window.Anthology.openStats();return;}
+    if(object.dataset.action==='log'){window.Anthology.openLog();return;}
     selectObject(object.dataset.media,object.dataset.id);
   };
   $('room').addEventListener('click',e=>activate(e.target));
   $('room').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){if(e.target.closest('[role=button]')){e.preventDefault();activate(e.target);}}});
-  $('mediaNav').addEventListener('click',e=>activate(e.target));
+  $('mediaNav').addEventListener('click',e=>{if(e.target.closest('[data-media]')){$('statsDialog').dataset.browsing='true';$('statsDialog').close();activate(e.target);}});
   $('collectionDialog').addEventListener('close',()=>{if(!$('entryDialog').open)AnthologyRoom.home?.();});
   $('collectionDialog').addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowLeft'?-1:1);}});
   $('yearFilter').onchange=()=>{selectedIndex=0;render();};
@@ -278,7 +293,7 @@
   $('yearMount').append(document.querySelector('.collection-summary'));
   $('backupMount').append($('importButton'),$('exportButton'),$('importFile'));
   $('roomSettings').onclick=()=>$('settingsDialog').showModal();
-  $('roomLog').onclick=()=>openEntry(objectMode||monitorMode||'books');$('roomPreview').onclick=()=>$('demoToggle').click();
+  $('roomStats').onclick=()=>window.Anthology.openStats();$('roomLog').onclick=()=>window.Anthology.openLog();$('roomPreview').onclick=()=>$('demoToggle').click();
   let photoIndex=0;
   function openPhoto(i){
     photoIndex=((i%3)+3)%3;
