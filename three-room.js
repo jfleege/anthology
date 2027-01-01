@@ -399,7 +399,7 @@ function smiski(kind,x,z,yaw=0){
  }
  return g;
 }
-const recliningSmiski=smiski('lay',-2.66,-1.23,.34);
+const recliningSmiski=smiski('lay',.33,-.91,.25);recliningSmiski.position.y=deskY+.214;
 const pushingSmiski=smiski('push',-3.00,-1.22,-.12);
 const sittingSmiski=smiski('sit',-.74,-.748,.17);
 const peekingSmiski=smiski('peek',1.84,-.77,-.43);
@@ -446,7 +446,6 @@ function drawEntries(data){if(typeof clearHover==='function')clearHover();Object
       g.rotation.y=(film?Math.PI/4:-Math.PI/4)+(i*13%9-4)*.025; // front spine turns toward the seated viewer
       height+=h;mark(g,k,e.id);mediaMeshes[k].push(g);
     });
-    if(film){recliningSmiski.position.y=deskY+height+.008;recliningSmiski.position.x=x;recliningSmiski.position.z=z+.045;}
     if(entries.length>max){const g=group(contents[k],x,deskY+height+.055,z+(film?-.10:0));g.rotation.y=film?Math.PI/4:-Math.PI/4;box(g,.30,.075,.065,0,0,0,dark);frontLabel(g,.27,.06,0,0,.035,'+'+(entries.length-max)+' more','#182c34');mark(g,k);}
   }
 
