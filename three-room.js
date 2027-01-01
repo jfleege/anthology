@@ -45,7 +45,7 @@ box(scene,12,5,.16,0,2.2,-2.27,wall);box(scene,12,.15,11,0,-.075,0,floor);
 box(scene,.15,5,7,-5.2,2.1,.8,mat('#a4775e'));box(scene,.15,5,7,5.2,2.1,.8,mat('#a4775e'));
 // Worn woven rug beneath the chair: muted terracotta, olive and cream
 // with a small repeating geometric border and visible short fringe.
-const rug=group(scene,-.20,.012,.16);rug.rotation.y=-.025;rug.scale.set(1.20,1,1.18);
+const rug=group(scene,-.20,.012,.91);rug.rotation.y=-.025;rug.scale.set(1.20,1,1);
 const rugTexture=texture(768,512,(c,w,h)=>{
  c.fillStyle='#80513e';c.fillRect(0,0,w,h);
  c.fillStyle='#a16b4e';c.fillRect(13,13,w-26,h-26);c.fillStyle='#414b3e';c.fillRect(23,23,w-46,h-46);
