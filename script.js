@@ -11,6 +11,8 @@
   };
   const keys=Object.keys(categories).filter(k=>k!=='art'), $=id=>document.getElementById(id);
   const storageKey='anthology.entries.v2';
+  const cloudMode=document.querySelector('meta[name=anthology-storage]')?.content==='cloud';
+  let cloudBusy=false,cloudReady=false;
   const currentYear=new Date().getFullYear();
   const safeColor = c => /^#[0-9a-f]{6}$/i.test(c||'')?c:'#17616d';
   const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
@@ -42,7 +44,11 @@
   try{planned=normalizeQueue(JSON.parse(localStorage.getItem(queueKey)||'[]'));}catch{}
   function queueRows(k){return planned.filter(r=>r.category===k);}
   function paintQueues(){AnthologyRoom.queues?.(Object.fromEntries(Object.keys(queueTitles).map(k=>[k,queueRows(k)])));}
-  function saveQueue(next){
+  async function saveQueue(next){
+    if(cloudMode){
+      const before=new Set(planned.map(r=>r.id)),after=new Set(next.map(r=>r.id));
+      try{await cloudSave({queueAdd:next.filter(r=>!before.has(r.id)),queueRemove:planned.filter(r=>!after.has(r.id)).map(r=>r.id)});paintQueues();return true;}catch(e){$('queueMessage').textContent=e.message;return false;}
+    }
     try{localStorage.setItem(queueKey,JSON.stringify(next));planned=next;paintQueues();return true;}
     catch{$('queueMessage').textContent='Could not save in this browser. Your list is unchanged.';return false;}
   }
@@ -51,18 +57,18 @@
     if(!rows.length){list.append(el('li','queue-empty','Nothing planned yet. Add a title above.'));return;}
     rows.forEach(row=>{const li=el('li','queue-row'),title=el('span','',row.title),log=el('button','','Log'),remove=el('button','','×');
       log.type=remove.type='button';remove.setAttribute('aria-label','Remove '+row.title);log.setAttribute('aria-label','Log '+row.title);
-      remove.onclick=()=>{if(saveQueue(planned.filter(r=>r.id!==row.id)))showQueueRows();};
+      remove.onclick=async()=>{if(await saveQueue(planned.filter(r=>r.id!==row.id)))showQueueRows();};
       log.onclick=()=>{if(demo)setPreview('real');queuedLog=row;$('queueDialog').dataset.logging='true';$('queueDialog').close();openDeskNote('log',row.category,row.title);};
       li.append(title,log,remove);list.append(li);});
   }
   function openQueue(k){
     if(!Object.hasOwn(queueTitles,k))return;queueCategory=k;const d=$('queueDialog');
-    const display=()=>{const rect=$('room').getBoundingClientRect();d.style.setProperty('--desk-center',(rect.top+rect.height/2)+'px');d.style.setProperty('--desk-height',Math.max(250,rect.height-20)+'px');d.classList.add('desk-paper');d.dataset.category=k;$('queueTitle').textContent=queueTitles[k];$('queueInput').value='';$('queueMessage').textContent='Saved in this browser, included in collection export.';showQueueRows();if(!d.open)d.showModal();};
+    const display=()=>{const rect=$('room').getBoundingClientRect();d.style.setProperty('--desk-center',(rect.top+rect.height/2)+'px');d.style.setProperty('--desk-height',Math.max(250,rect.height-20)+'px');d.classList.add('desk-paper');d.dataset.category=k;$('queueTitle').textContent=queueTitles[k];$('queueInput').value='';$('queueMessage').textContent=cloudMode?'Changes are saved to your private GitHub collection.':'Saved in this browser, included in collection export.';showQueueRows();if(!d.open)d.showModal();};
     if(AnthologyRoom.focusNote)AnthologyRoom.focusNote(k,display);else display();
   }
-  $('queueForm').onsubmit=e=>{e.preventDefault();const title=clean($('queueInput').value);if(!title)return;
+  $('queueForm').onsubmit=async e=>{e.preventDefault();const title=clean($('queueInput').value);if(!title)return;
     if(queueRows(queueCategory).some(r=>r.title.toLowerCase()===title.toLowerCase())){$('queueMessage').textContent='Already on this list.';return;}
-    if(saveQueue([...planned,{id:'q-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),category:queueCategory,title}])){$('queueInput').value='';$('queueMessage').textContent='Saved.';showQueueRows();}};
+    if(await saveQueue([...planned,{id:'q-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),category:queueCategory,title}])){$('queueInput').value='';$('queueMessage').textContent='Saved.';showQueueRows();}};
   $('queueDialog').addEventListener('close',()=>{if(!$('queueDialog').dataset.logging)AnthologyRoom.home?.();delete $('queueDialog').dataset.logging;});
   Object.entries(queueTitles).forEach(([k,label])=>{const b=el('button','quiet',label);b.onclick=()=>{$('settingsDialog').close();openQueue(k);};$('queueShortcuts').append(b);});
   const demoTitles={books:['The Paper Sea','A Hundred Quiet Days','Atlas of Small Things','The Last Orchard','Cities at Night','The Long Winter','The Wild North','The Blue Hour','Field Notes','After the Rain','A Map of Home','Night Train'],movies:['Night Train','The Last Signal','The Inland Sea','A Room of Dreams','Summer Rain','Neon Avenue','The Astronomer','The Quiet City'],music:['Violet Hour','Side A','Slow Morning','Coastline','Night Drive','Golden Days','The Quiet Sessions','Signals','Tidepool','Velvet Sky'],games:['Pixel Trails','Moon Runner','Valley Quest','The Long Road','Cloud City'],art:['Study in Ochre','Cloud Studies','A Sunday Exhibition']};
@@ -86,9 +92,36 @@
     return combined().filter(e=>keys.includes(e.category)&&(year==='all'||e.date?.startsWith(year))).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||a.title.localeCompare(b.title));
   }
   const collection=k=>filtered().filter(e=>e.category===k);
-  function status(s){$('saveStatus').textContent=s||(!storageOkay?'Browser storage unavailable • export your entries':serverMode?'LOCAL FILES • SAVES TO REPOSITORY':'BROWSER STORAGE • EXPORT TO BACK UP');$('settingsStatus').textContent=demo?'':$('saveStatus').textContent;}
+  function status(s){$('saveStatus').textContent=s||(!storageOkay?'Browser storage unavailable • export your entries':cloudMode?(cloudReady?'PRIVATE GITHUB • SYNCED':'CLOUD COLLECTION NOT LOADED'):serverMode?'LOCAL FILES • SAVES TO REPOSITORY':'BROWSER STORAGE • EXPORT TO BACK UP');$('settingsStatus').textContent=demo?'':$('saveStatus').textContent;}
   function persist(){try{localStorage.setItem(storageKey,JSON.stringify(saved));return true;}catch{storageOkay=false;status('Storage unavailable • export entries before leaving');return false;}}
+  function applyCloud(data){
+    if(data?.format!=='anthology-v2'||!Array.isArray(data.entries)||!Array.isArray(data.planned))throw Error('Unexpected cloud response. Reload and try again.');
+    base=data.entries.map(r=>normalize(r,r.category,r.id)).filter(Boolean);saved=[];planned=normalizeQueue(data.planned);cloudReady=true;
+  }
+  async function cloudSave(delta){
+    if(cloudBusy)throw Error('Another sync is running. Try again in a moment.');
+    cloudBusy=true;
+    try{
+      const response=await fetch('api/collection',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(delta),cache:'no-store'});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw Error(data.error||'Sign in again or retry. Save not confirmed.');
+      applyCloud(data);status('SAVED TO PRIVATE GITHUB');return data;
+    }finally{cloudBusy=false;}
+  }
+  async function loadCloud(){
+    if(cloudBusy)return;
+    cloudBusy=true;
+    try{
+      const response=await fetch('api/collection',{cache:'no-store'});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw Error(data.error||'Sign in again to load your collection.');
+      applyCloud(data);status();render();
+    }catch(e){status('CLOUD SYNC UNAVAILABLE • '+e.message);if(!cloudReady)render();}
+    finally{cloudBusy=false;}
+  }
+  if(cloudMode)document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!document.querySelector('dialog[open]'))loadCloud();});
   async function load(){
+    if(cloudMode){saved=[];planned=[];serverMode=true;await loadCloud();return;}
     // Local mode is optional. A static site safely falls back to checked-in indexes.
     try{const res=await fetch('api/health',{cache:'no-store'});if(res.ok&&res.headers.get('content-type')?.includes('application/json')){const d=await res.json();serverMode=d.anthology===true;}}catch{}
     const results=await Promise.all(Object.keys(categories).map(async k=>{
@@ -256,7 +289,7 @@
     if(demo)return;editing=entry;openedCollection=$('collectionDialog').open;if(openedCollection)$('collectionDialog').close();
     const f=$('entryForm');f.reset();f.elements.category.value=category;f.elements.category.disabled=!!entry;f.elements.title.value=entry?.title||'';
     f.elements.creator.value=entry?.creator||'';f.elements.year.value=entry?.year||'';f.elements.date.value=entry?.date||today();f.elements.cover.value=entry?.cover||'';f.elements.color.value=entry?.color||'#17616d';f.elements.notes.value=entry?.notes||'';setRating(entry?.rating);
-    $('creatorLabel').textContent=categories[category].creator;$('entryTitle').textContent=entry?'Edit / rate entry':'Log an entry';$('formMessage').textContent=serverMode?'Saves directly to your local content folder.':'Saves in this browser. Export for a backup.';
+    $('creatorLabel').textContent=categories[category].creator;$('entryTitle').textContent=entry?'Edit / rate entry':'Log an entry';$('formMessage').textContent=cloudMode?'Saves to your private GitHub collection, on every device.':serverMode?'Saves directly to your local content folder.':'Saves in this browser. Export for a backup.';
     $('entryDialog').showModal();f.elements.title.focus();
   }
   $('entryCategory').onchange=e=>$('creatorLabel').textContent=categories[e.target.value].creator;
@@ -268,15 +301,16 @@
     const data=Object.fromEntries(new FormData(f));const record=normalize(data,category,id);if(!record)return;
     const button=f.querySelector('button[type=submit]');button.disabled=true;
     try{
-      if(serverMode){
+      if(cloudMode){await cloudSave({entries:[record],queueRemove:queuedLog?[queuedLog.id]:[]});queuedLog=null;}
+      else if(serverMode){
         const response=await fetch('api/entries',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(record)});
         if(!response.ok)throw Error((await response.json().catch(()=>({}))).error||'Could not write the entry');
         const next=normalize(await response.json(),category,id);if(!next)throw Error('Unexpected server response');
         base=base.filter(e=>e.category!==category||e.id!==id);base.push(next);saved=saved.filter(e=>e.category!==category||e.id!==id);persist();
       }else{saved=saved.filter(e=>e.category!==category||e.id!==id);saved.push(record);if(!persist())throw Error('Browser storage is unavailable; export the collection before leaving.');}
-      if(queuedLog){saveQueue(planned.filter(r=>r.id!==queuedLog.id));queuedLog=null;}
+      if(queuedLog){await saveQueue(planned.filter(r=>r.id!==queuedLog.id));queuedLog=null;}
       if($('yearFilter').value!=='all'&&!record.date.startsWith($('yearFilter').value))$('yearFilter').value='all';
-      selectedCategory=category;selectedIndex=Math.max(0,collection(category).findIndex(e=>e.id===id));render();status(serverMode?'SAVED TO CONTENT / '+category.toUpperCase():'SAVED IN THIS BROWSER');
+      selectedCategory=category;selectedIndex=Math.max(0,collection(category).findIndex(e=>e.id===id));render();status(cloudMode?'SAVED TO PRIVATE GITHUB':serverMode?'SAVED TO CONTENT / '+category.toUpperCase():'SAVED IN THIS BROWSER');
       $('entryDialog').close();if(objectMode){objectMode=category;renderObject();AnthologyRoom.select?.(category,record);}else if(monitorMode){monitorMode=category;renderMonitor();updateScreen();}else if(!openedCollection&&!$('collectionDialog').open){if(['movies','games','music','books'].includes(category))selectObject(category,id);else openCollection(category,id);}
     }catch(e){$('formMessage').textContent=e.message;}finally{button.disabled=false;}
   };
@@ -314,11 +348,12 @@
       const data=JSON.parse(await file.text());const raw=Array.isArray(data)?data:data.entries;
       if(!Array.isArray(raw))throw Error('Choose an exported Anthology collection.');
       const rows=raw.map(r=>normalize(r,r.category,r.id)).filter(Boolean);if(rows.length!==raw.length)throw Error('Some entries have missing or invalid titles/categories.');
+      if(cloudMode){await cloudSave({entries:rows,queueAdd:!Array.isArray(data)?normalizeQueue(data.planned):[]});demo=false;render();status('IMPORTED '+rows.length+' ENTRIES TO PRIVATE GITHUB');return;}
       for(const row of rows){
         if(serverMode){const res=await fetch('api/entries',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(row)});if(!res.ok)throw Error('Could not finish importing. Previously imported entries were saved.');base=base.filter(x=>x.category!==row.category||x.id!==row.id);base.push(row);}
         else{saved=saved.filter(x=>x.category!==row.category||x.id!==row.id);saved.push(row);}
       }
-      if(!serverMode&&!persist())throw Error('Browser storage unavailable.');if(!Array.isArray(data)&&Array.isArray(data.planned)){const next=new Map(planned.map(r=>[r.id,r]));normalizeQueue(data.planned).forEach(r=>next.set(r.id,r));if(!saveQueue([...next.values()]))throw Error('Could not import planned lists.');}demo=false;render();status('IMPORTED '+rows.length+' ENTRIES');
+      if(!serverMode&&!persist())throw Error('Browser storage unavailable.');if(!Array.isArray(data)&&Array.isArray(data.planned)){const next=new Map(planned.map(r=>[r.id,r]));normalizeQueue(data.planned).forEach(r=>next.set(r.id,r));if(!await saveQueue([...next.values()]))throw Error('Could not import planned lists.');}demo=false;render();status('IMPORTED '+rows.length+' ENTRIES');
     }catch(err){status(err.message);}finally{e.target.value='';}
   };
   // Move existing controls to settings; keeping the main view almost entirely the room.
