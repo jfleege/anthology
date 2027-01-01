@@ -401,10 +401,8 @@ function smiski(kind,x,z,yaw=0){
 }
 const recliningSmiski=smiski('lay',.33,-.91,.25);recliningSmiski.position.y=deskY+.214;
 const pushingSmiski=smiski('push',soda.position.x-.148,soda.position.z,.02);
-const sittingSmiski=smiski('sit',-.74,-.748,.17);
 const peekingSmiski=smiski('peek',1.84,-.77,-.43);
-const tinySmiski=smiski('stand',-1.31,-1.13,.18);
-sittingSmiski.scale.setScalar(.88);tinySmiski.scale.setScalar(.83);peekingSmiski.scale.setScalar(.85);
+peekingSmiski.scale.setScalar(.85);
 const pictures=[picture(2.70,2.69,.63,.46,0),picture(3.43,2.45,.56,.42,1),picture(2.89,2.08,.48,.62,2)];
 for(const k of Object.keys(mediaMeshes))contents[k]=group();
 function discard(g){for(const m of [...g.children]){g.remove(m);m.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material?.userData?.owned){o.material.map?.dispose();o.material.dispose();}});}for(let i=clickable.length-1;i>=0;i--)if(clickable[i].userData.entry&&clickable[i].userData.media===g.userData.category)clickable.splice(i,1);}
