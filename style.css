@@ -218,4 +218,4 @@ background:repeating-radial-gradient(circle at center,#a0b0a54b 0 2px,transparen
 .queue-shortcuts{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
 .room-menu[open] .room-menu-panel button:nth-child(3){--x:-44px;--y:-77px}
 
-body:not(.pixel-mode) .photo-preview canvas{image-rendering:auto}
+.photo-preview canvas{image-rendering:pixelated!important}

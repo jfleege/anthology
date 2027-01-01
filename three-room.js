@@ -51,25 +51,35 @@ box(slats,.025,4.5,.02,.70,2.25,-2.03,new T.MeshBasicMaterial({color:'#d69a55'})
 const wallArtTextures=[];
 function paintWallTexture(record){
  if(!record.image.complete||!record.image.naturalWidth)return;
- const {material,image,ratio,type}=record;
- const w=type==='photo'?(renderMode==='16'?48:renderMode==='32'?128:480):(renderMode==='16'?40:renderMode==='32'?108:480);
+ const {material,image,ratio,type,crop}=record;
+ const mode=type==='photo'?'16':renderMode;
+ const w=type==='photo'?72:mode==='16'?(crop?64:48):mode==='32'?(crop?144:108):480;
  const h=Math.round(w*ratio);
- const map=texture(w,h,(ctx,W,H)=>window.AnthologyArtRasterize(ctx,image,W,H,renderMode));
- if(renderMode==='smooth'){map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;}
+ const map=texture(w,h,(ctx,W,H)=>window.AnthologyArtRasterize(ctx,image,W,H,mode,crop));
+ if(mode==='smooth'){map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;}
  else{map.magFilter=T.NearestFilter;map.minFilter=T.NearestFilter;map.generateMipmaps=false;}
- material.map?.dispose();material.map=map;material.color.set('#ffffff');material.needsUpdate=true;
+ material.map?.dispose();material.map=map;material.color.set('#ffffff');if(crop&&material.emissive){material.emissive.set('#ffffff');material.emissiveMap=map;material.emissiveIntensity=allLightOn?.22:0;}material.needsUpdate=true;
 }
-function registerWallTexture(material,svg,ratio,type){
- const image=new Image(),record={material,image,ratio,type};wallArtTextures.push(record);image.onload=()=>paintWallTexture(record);image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+function registerWallTexture(material,source,ratio,type,crop=null){
+ const image=new Image(),record={material,image,ratio,type,crop};wallArtTextures.push(record);image.onload=()=>paintWallTexture(record);image.src=crop?source:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(source);
 }
-function refreshWallTextures(){clearHover();wallArtTextures.forEach(paintWallTexture);}
+function refreshWallTextures(){clearHover();wallArtTextures.filter(r=>r.type!=='photo').forEach(paintWallTexture);}
 // Solid, overlapping poster placeholders, with paper edges and pin tape.
 const posters=group();
-[[-3.98,2.73,1.24,1.78,-.055,'#465b70'],[-3.25,3.19,1.36,1.61,-.085,'#34595e'],[-2.22,3.31,1.22,1.48,.065,'#9b664b'],[-1.18,3.25,1.21,1.41,-.05,'#b49d79'],[-.22,3.29,1.13,1.56,.06,'#51656d'],[-3.23,1.94,1.06,1.24,-.045,'#849279'],[-2.70,2.63,1.41,.82,-.037,'#9b9471'],[-1.83,2.65,.94,1.18,.06,'#744e42'],[-.83,2.58,1.06,.81,-.075,'#7a8672'],[.24,2.40,.79,1.22,.03,'#a47f58']].forEach(([x,y,w,h,r,c],i)=>{
+[[-3.98,2.73,1.24,1.78,-.055,'#465b70'],[-3.25,3.19,1.10,1.61,-.085,'#2c251d'],[-2.22,3.31,.98,1.48,.065,'#9b664b'],[-1.18,3.25,1.21,1.41,-.05,'#b49d79'],[-.22,3.29,1.13,1.56,.06,'#51656d'],[-3.23,1.94,1.06,1.24,-.045,'#849279'],[-2.70,2.63,1.41,.82,-.037,'#9b9471'],[-1.83,2.65,.94,1.18,.06,'#744e42'],[-.83,2.58,1.06,.81,-.075,'#7a8672'],[.24,2.40,.79,1.22,.03,'#a47f58']].forEach(([x,y,w,h,r,c],i)=>{
   // All sheets lie against the rear wall (front surface z=-2.19); only paper thickness separates overlaps.
   const g=group(posters,x,y,i<5?-2.171+i*.0028:-2.186+(i-5)*.0028);g.rotation.z=r;box(g,w+.012,h+.012,.0014,0,0,0,paper);const posterMaterial=mat(c);box(g,w,h,.0007,0,0,.0011,posterMaterial);box(g,.17,.045,.0008,0,h/2-.012,.002,mat('#bca888',.9));
   const art=window.AnthologyPosters?.[[0,1,2,4,3][i]];
-  if(art){const pm=mat('#ffffff',.92),square=i===3;plane(g,w-.035,square?Math.min(w-.035,h-.035):h-.035,0,0,.0017,pm);registerWallTexture(pm,art,square?1:1.5,'poster');}
+  if(art){
+    const pm=mat('#ffffff',.92),square=i===3;
+    // Preserve the exact figure geometry from the supplied poster references for these two.
+    // Crop only the browser-thumbnail margins and render at the chosen native resolution.
+    const reference=i===1?{path:'assets/posters/no-country.png',crop:[5,7,226,345]}:i===2?{path:'assets/posters/hunter-x-hunter.png',crop:[16,17,229,355]}:null;
+    const ratio=reference?reference.crop[3]/reference.crop[2]:square?1:1.5;
+    const height=square?Math.min(w-.035,h-.035):h-.035,width=reference?Math.min(w-.035,height/ratio):w-.035;
+    plane(g,width,height,0,0,.0017,pm);
+    registerWallTexture(pm,reference?.path||art,ratio,'poster',reference?.crop||null);
+  }
 
 });
 // A desk surface at seated scale. Real rear supports and front edge.
@@ -226,7 +236,7 @@ function toggleAllLights(){
  const any=barOn||!room.classList.contains('is-dark')||allLightOn;const next=!any;
  if(next!==!room.classList.contains('is-dark'))window.Anthology.toggleLamp();
  if(barOn!==next)switchBar();
- allLightOn=next;warmBias.intensity=next?3.5:0;underShelf.intensity=next?3.8:0;rightWash.intensity=next?9:0;rightFill.intensity=next?5:0;ambient.intensity=next?.78:.28;mainLight.intensity=next?.47:.13;bounce.intensity=next?5:1.2;
+ allLightOn=next;wallArtTextures.forEach(r=>{if(r.crop&&r.material.emissive)r.material.emissiveIntensity=next?.22:0;});warmBias.intensity=next?3.5:0;underShelf.intensity=next?3.8:0;rightWash.intensity=next?9:0;rightFill.intensity=next?5:0;ambient.intensity=next?.78:.28;mainLight.intensity=next?.47:.13;bounce.intensity=next?5:1.2;
  const b=document.getElementById('lampToggle');b.textContent=next?'☀ Lights on':'☾ Lights off';b.setAttribute('aria-pressed',String(next));
 }
 const deck=mark(group(scene,-.25,deskY+.105,-1.12),'movies');box(deck,1.88,.21,.53,0,0,0,dark);box(deck,1.85,.17,.016,0,0,.273,black);box(deck,.76,.067,.019,-.44,.022,.284,metal);box(deck,.75,.065,.019,.47,.022,.284,dark);frontLabel(deck,.56,.055,.47,.023,.296,'DVD VIDEO','#141d20','');frontLabel(deck,.53,.043,-.44,-.057,.296,'00:00','#26392f','');for(let i=0;i<4;i++)box(deck,.063,.026,.025,.42+i*.105,-.057,.291,metal);

@@ -64,12 +64,17 @@
     ${text(177,29,18,'kanYeWest','#d8ae4b','Georgia')}${text(182,40,8,'late registration','#ede3ca','Georgia')}
   `,true);
   window.AnthologyPosters=[thing,country,hunter,champloo,late];
-  window.AnthologyArtRasterize=(ctx,image,w,h,mode)=>{
-    ctx.imageSmoothingEnabled=mode==='smooth';
-    ctx.drawImage(image,0,0,w,h);
-    if(mode==='16'){
+  window.AnthologyArtRasterize=(ctx,image,w,h,mode,crop=null)=>{
+    ctx.imageSmoothingEnabled=mode==='smooth'||!!crop;
+    if(crop){ctx.drawImage(image,...crop,0,0,w,h);}else ctx.drawImage(image,0,0,w,h);
+    if(mode==='16'||crop){
       const d=ctx.getImageData(0,0,w,h);
-      for(let i=0;i<d.data.length;i+=4){d.data[i]=Math.round(d.data[i]*31/255)*255/31;d.data[i+1]=Math.round(d.data[i+1]*63/255)*255/63;d.data[i+2]=Math.round(d.data[i+2]*31/255)*255/31;}
+      // Lift the shadow detail in the supplied character artwork without distorting the figures.
+      const gamma=crop?(crop[0]===5?.62:.84):1;
+      for(let i=0;i<d.data.length;i+=4){
+        for(let ch=0;ch<3;ch++)d.data[i+ch]=Math.pow(d.data[i+ch]/255,gamma)*255;
+        if(mode==='16'){d.data[i]=Math.round(d.data[i]*31/255)*255/31;d.data[i+1]=Math.round(d.data[i+1]*63/255)*255/63;d.data[i+2]=Math.round(d.data[i+2]*31/255)*255/31;}
+      }
       ctx.putImageData(d,0,0);
     }
   };
