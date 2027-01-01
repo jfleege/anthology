@@ -131,15 +131,11 @@
     <ellipse class="room-glow" cx="200" cy="545" rx="450" ry="390" fill="url(#lampHalo)"/>
     <rect width="1600" height="900" fill="url(#vignette)"/>
     <!-- Wall: decorative framed art is separate from logged art. -->
-    <g class="clickable-object" data-media="art" role="button" tabindex="0" aria-label="Open poster wall"><title>Poster wall</title>
-      <g filter="url(#smallShadow)" transform="translate(300 17) rotate(-6)"><rect width="144" height="166" fill="#d9c8aa"/><rect x="8" y="8" width="128" height="150" fill="#56736e"/><rect x="64" y="-5" width="24" height="10" rx="1" fill="#d3c3a280"/></g>
-      <g filter="url(#smallShadow)" transform="translate(411 29) rotate(5)"><rect width="113" height="138" fill="#d1a77b"/><rect x="5" y="5" width="103" height="128" fill="#b27653"/><rect x="45" y="-5" width="22" height="10" rx="1" fill="#d3c3a280"/></g>
-      <g filter="url(#smallShadow)" transform="translate(371 100) rotate(-3)"><rect width="130" height="65" fill="#e0c9a3"/><rect x="5" y="5" width="120" height="55" fill="#394f5b"/></g>
-      <g filter="url(#smallShadow)" transform="translate(518 42) rotate(-5)"><rect width="91" height="90" fill="#d2b68e"/><rect x="4" y="4" width="83" height="82" fill="#a4a079"/></g>
-      ${tag(345,192,'POSTER WALL')}</g>
-    <g data-action="photo" data-photo="0" role="button" tabindex="0" aria-label="Open wall memory 1">${frame(1266,246,142,112,beachMemory)}</g>
-    <g data-action="photo" data-photo="1" role="button" tabindex="0" aria-label="Open wall memory 2">${frame(1430,273,124,103,cliffsMemory)}</g>
-    <g data-action="photo" data-photo="2" role="button" tabindex="0" aria-label="Open wall memory 3">${frame(1313,384,155,121,friendsMemory)}</g>
+    <g aria-label="Decorative poster wall" pointer-events="none">
+      ${[[80,20,142,212,-5],[218,3,143,211,4],[359,10,139,210,-4],[497,8,137,207,3],[631,8,143,143,-4]].map(([x,y,w,h,r],i)=>`<g transform="translate(${x} ${y}) rotate(${r})" filter="url(#smallShadow)"><rect width="${w}" height="${h}" fill="#c7b39a"/><image x="3" y="3" width="${w-6}" height="${h-6}" href="${'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(window.AnthologyPosters[i])}" preserveAspectRatio="xMidYMid meet"/></g>`).join('')}
+      <rect x="777" y="24" width="97" height="129" fill="#9b9471" transform="rotate(4 777 24)"/>
+    </g>
+    <g pointer-events="none">${frame(1266,246,142,112,beachMemory)}${frame(1430,273,124,103,cliffsMemory)}${frame(1313,384,155,121,friendsMemory)}</g>
     <g id="wall-art"></g>
     <!-- Book shelves and physical curios -->
     ${obj('books','Bookshelf',shelf(82,247,638)+shelf(741,176,790)+`<g id="book-shelf"></g>`+tag(313,241,'BOOKSHELF'))}
@@ -214,7 +210,7 @@
     }).join('')+(entries.length>3?`<text x="620" y="157" fill="#362820" font-size="10" font-weight="600">+${entries.length-3} art entries</text>`:''));
   }
   function render(collections) {
-    renderBooks(collections.books || []);renderCDs(collections.music || []);renderCases(collections.movies || [],'movies');renderCases(collections.games || [],'games');renderArt(collections.art || []);set("sticky-counts",[["Books","books"],["Film / TV","movies"],["Music","music"],["Games","games"],["Art","art"]].map(([label,key],i)=>`<text x="8" y="${27+i*11}" fill="#574626" font-size="8">${label}: ${(collections[key]||[]).length}</text>`).join(""));
+    renderBooks(collections.books || []);renderCDs(collections.music || []);renderCases(collections.movies || [],'movies');renderCases(collections.games || [],'games');set("sticky-counts",[["Books","books"],["Film / TV","movies"],["Music","music"],["Games","games"]].map(([label,key],i)=>`<text x="8" y="${27+i*11}" fill="#574626" font-size="8">${label}: ${(collections[key]||[]).length}</text>`).join(""));
   }
   function screen(category,entry,count) {
     const powered = !!category;

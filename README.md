@@ -1,6 +1,6 @@
 # anthology.
 
-A personal media room for film & TV, books, music, video games, and art & culture. Everything in the room is drawn in code as actual Three.js 3D geometry, with an optional 16-bit low-resolution presentation, consistent pixel-style interface typography, and a coded SVG fallback; the old reference image is retained in assets only for design reference.
+A personal media room for film & TV, books, music, and video games. Everything in the room is drawn in code as actual Three.js 3D geometry, with an optional 16-bit low-resolution presentation, consistent pixel-style interface typography, and a coded SVG fallback; the old reference image is retained in assets only for design reference.
 
 ## Start your room
 
@@ -8,19 +8,19 @@ A personal media room for film & TV, books, music, video games, and art & cultur
 python3 serve.py
 ```
 
-Open **http://127.0.0.1:8000**. Click the bookshelf, DVD deck, CD tower, Xbox, posters, or either monitor, or click the collection sticky note beside the Xbox. Click the nearby notepad to add an entry or edit ratings right from the site. The local server writes JSON into the associated content folder and regenerates its index automatically. It binds to loopback only and doesn't commit or push to GitHub.
+Open **http://127.0.0.1:8000**. Click the bookshelf, DVD deck, CD tower, Xbox, or either monitor, or click the collection sticky note beside the Xbox. Click the nearby notepad to add an entry or edit ratings right from the site. The local server writes JSON into the associated content folder and regenerates its index automatically. It binds to loopback only and doesn't commit or push to GitHub.
 
 - Books become individual colored spines on two shelves.
 - Films and TV build an inward-angled, irregular vertical pile immediately left of the CD tower; games build a similar pile immediately right of the Xbox. The camera returns to the single centered desk view. All logged items remain available via the monitors. Games use the widescreen monitor; films/TV use the portrait monitor list. Click media for camera focus animations: books and CDs fly onto the green mat, open, and are viewed overhead with editable details on their surfaces; games and films fill their respective monitor screens with an inline list and a Back to Room control.
 - Albums fill the physical CD rack. Browse the collection with Previous/Next or arrow keys for the jewel-case flip effect.
-- Art logs add miniature prints. The blank poster collage, slatted wood accent wall, and three original vector interpretations of personal photos are part of the coded room.
-- Click a framed wall memory to enlarge its coded illustration. Click the floor-standing orange dome lamp or warm monitor bar to switch each individually, or use Lights in the small sun dial to toggle all fixtures and ambient lighting together. The dial also opens render (16-bit / default 32-bit-inspired / smooth 3D), and screen controls. The sticky note displays live counts and opens overhead for browsing; the logging notebook also opens with a top-down camera transition. Use **Preview** and **Max preview** to test a filled room. Hover over physical items for a warm highlight and title. Preview entries are fictional and never saved.
+- The fixed five-poster collage, slatted wood wall and three illustrated personal memories are decorative only. Blank spaces remain for future artwork.
+- Click the floor-standing orange dome lamp or warm monitor bar to switch each individually, or use Lights in the small sun dial to toggle all fixtures and ambient lighting together. The dial also opens render (16-bit / default 32-bit-inspired / smooth 3D), and screen controls. The sticky note displays live counts and opens overhead for browsing; the logging notebook also opens with a top-down camera transition. Use **Preview** and **Max preview** to test a filled room. Hover over physical items for a warm highlight and title. Preview entries are fictional and never saved.
 - Four colored sticky notes stand for To read, To watch, To listen, and To play. Click a note to add future titles, remove them, or prefill a completed-media log. Planned titles stay separate from your completed collection, save in the current browser, and are included in the JSON export/import.
 - Use the gear control for year filtering and backup/import/export. Choose a year to view logs from that year, or All time. Entries without dates remain visible under All time.
 
 ## Manual entry (optional)
 
-Add one JSON file to `content/books/`, `content/movies/`, `content/music/`, `content/games/`, or `content/art/`:
+Add one JSON file to `content/books/`, `content/movies/`, `content/music/`, `content/games/`:
 
 ```json
 {

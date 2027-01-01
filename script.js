@@ -9,7 +9,7 @@
     games:{label:'Games',singular:'game',icon:'✛',creator:'Developer / studio',empty:'Your console is ready for its first game.'},
     art:{label:'Art & culture',singular:'artwork or event',icon:'▧',creator:'Artist / creator',empty:'Make the wall your own.'}
   };
-  const keys=Object.keys(categories), $=id=>document.getElementById(id);
+  const keys=Object.keys(categories).filter(k=>k!=='art'), $=id=>document.getElementById(id);
   const storageKey='anthology.entries.v2';
   const currentYear=new Date().getFullYear();
   const safeColor = c => /^#[0-9a-f]{6}$/i.test(c||'')?c:'#17616d';
@@ -83,7 +83,7 @@
   }
   function filtered(){
     const year=$('yearFilter').value;
-    return combined().filter(e=>year==='all'||e.date?.startsWith(year)).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||a.title.localeCompare(b.title));
+    return combined().filter(e=>keys.includes(e.category)&&(year==='all'||e.date?.startsWith(year))).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||a.title.localeCompare(b.title));
   }
   const collection=k=>filtered().filter(e=>e.category===k);
   function status(s){$('saveStatus').textContent=s||(!storageOkay?'Browser storage unavailable • export your entries':serverMode?'LOCAL FILES • SAVES TO REPOSITORY':'BROWSER STORAGE • EXPORT TO BACK UP');$('settingsStatus').textContent=$('saveStatus').textContent;}
@@ -91,7 +91,7 @@
   async function load(){
     // Local mode is optional. A static site safely falls back to checked-in indexes.
     try{const res=await fetch('api/health',{cache:'no-store'});if(res.ok&&res.headers.get('content-type')?.includes('application/json')){const d=await res.json();serverMode=d.anthology===true;}}catch{}
-    const results=await Promise.all(keys.map(async k=>{
+    const results=await Promise.all(Object.keys(categories).map(async k=>{
       try{const res=await fetch('content/'+k+'/index.json',{cache:'no-store'});if(!res.ok)throw Error();const names=await res.json();
         if(!Array.isArray(names))throw Error();const records=await Promise.allSettled(names.filter(f=>typeof f==='string'&&/^[a-zA-Z0-9_-]{1,100}\.json$/.test(f)&&f!=='index.json').map(async f=>{
           const response=await fetch('content/'+k+'/'+f,{cache:'no-store'});if(!response.ok)throw Error();return normalize(await response.json(),k,f.slice(0,-5));
@@ -283,7 +283,7 @@
   const activate=(target)=>{
     const object=target.closest('[data-action], [data-media]');if(!object)return;
     if(object.dataset.action==='lamp'){setLamp();return;}
-    if(object.dataset.action==='photo'){openPhoto(Number(object.dataset.photo));return;}
+
     if(object.dataset.action==='queue'){openQueue(object.dataset.queue);return;}
     if(object.dataset.action==='stats'){window.Anthology.openStats();return;}
     if(object.dataset.action==='log'){window.Anthology.openLog();return;}

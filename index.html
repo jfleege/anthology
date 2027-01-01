@@ -7,6 +7,7 @@
   <title>Anthology · My media room</title>
   <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
   <link rel="stylesheet" href="style.css">
+  <script src="poster-art.js" defer></script>
   <script src="room.js" defer></script>
   <script src="script.js" defer></script>
   <script type="module" src="three-room.js"></script>
@@ -50,7 +51,7 @@
   <dialog id="entryDialog" aria-labelledby="entryTitle">
     <div class="dialog-head"><div><p class="eyebrow">A NEW MEMORY</p><h2 id="entryTitle">Log an entry</h2></div><form method="dialog"><button class="icon-button" aria-label="Close form">×</button></form></div>
     <form id="entryForm" class="entry-form">
-      <label>Collection<select id="entryCategory" name="category" required><option value="books">Books</option><option value="movies">Film &amp; TV</option><option value="music">Music</option><option value="games">Games</option><option value="art">Art &amp; culture</option></select></label>
+      <label>Collection<select id="entryCategory" name="category" required><option value="books">Books</option><option value="movies">Film &amp; TV</option><option value="music">Music</option><option value="games">Games</option></select></label>
       <label>Title<input name="title" required maxlength="160" placeholder="What did you discover?"></label>
       <label><span id="creatorLabel">Author / creator</span><input name="creator" maxlength="160" placeholder="Optional"></label>
       <div class="field-row"><label>Release year<input name="year" type="number" min="1" max="2100" placeholder="2027"></label><label>Date logged<input name="date" type="date" required></label></div>
