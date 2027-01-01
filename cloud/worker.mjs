@@ -67,16 +67,22 @@ export function queue(raw){
   if(!raw||!categories.has(raw.category)||raw.category==='art'||!idOk(raw.id))throw Error('Invalid list item.');
   return {id:raw.id,category:raw.category,title:clean(raw.title,160,true)};
 }
+export function travelPin(raw){
+  if(!raw||!idOk(raw.id)||!Number.isFinite(raw.lat)||!Number.isFinite(raw.lon)||raw.lat< -90||raw.lat>90||raw.lon< -180||raw.lon>180)throw Error('Invalid travel pin.');
+  const date=clean(raw.date??'',10);if(date&&!/^\d{4}-\d{2}-\d{2}$/.test(date))throw Error('Invalid travel date.');
+  return {id:raw.id,title:clean(raw.title,160,true),lat:raw.lat,lon:raw.lon,date};
+}
 export function applyDelta(collection,delta){
   if(!delta||typeof delta!=='object'||Array.isArray(delta))throw Error('Invalid operation.');
-  const entries=delta.entries??[],add=delta.queueAdd??[],remove=delta.queueRemove??[];
-  if(!Array.isArray(entries)||!Array.isArray(add)||!Array.isArray(remove)||!remove.every(idOk)||entries.length>5000||add.length>5000||remove.length>5000)throw Error('Invalid operation.');
+  const entries=delta.entries??[],add=delta.queueAdd??[],remove=delta.queueRemove??[],travelAdd=delta.travelAdd??[],travelRemove=delta.travelRemove??[];
+  if(!Array.isArray(entries)||!Array.isArray(add)||!Array.isArray(remove)||!remove.every(idOk)||entries.length>5000||add.length>5000||remove.length>5000||!Array.isArray(travelAdd)||!Array.isArray(travelRemove)||!travelRemove.every(idOk)||travelAdd.length>5000||travelRemove.length>5000)throw Error('Invalid operation.');
   const map=new Map(collection.entries.map(r=>[r.category+':'+r.id,r]));
   entries.map(entry).forEach(r=>map.set(r.category+':'+r.id,r));
   const list=new Map(collection.planned.map(r=>[r.id,r]));
   remove.forEach(id=>list.delete(id));
   add.map(queue).forEach(r=>list.set(r.id,r));
-  return {format:'anthology-v2',entries:[...map.values()],planned:[...list.values()]};
+  const pins=new Map((collection.travel??[]).map(p=>[p.id,p]));travelRemove.forEach(id=>pins.delete(id));travelAdd.map(travelPin).forEach(p=>pins.set(p.id,p));
+  return {format:'anthology-v2',entries:[...map.values()],planned:[...list.values()],travel:[...pins.values()]};
 }
 const root=env=>'https://api.github.com/repos/'+env.GITHUB_REPO;
 function github(env,path,options={}){
@@ -87,7 +93,7 @@ async function checkRepo(env){
   const res=await github(env,'');
   if(!res.ok||!(await res.json()).private)throw Error('Private data repository is unavailable.');
 }
-const empty=()=>({format:'anthology-v2',entries:[],planned:[]});
+const empty=()=>({format:'anthology-v2',entries:[],planned:[],travel:[]});
 async function readCollection(env){
   const res=await github(env,'/contents/collection.json');
   if(res.status===404){await checkRepo(env);return {data:empty(),sha:undefined};}
@@ -95,8 +101,8 @@ async function readCollection(env){
   const file=await res.json();
   if(file.type!=='file'||!file.sha||file.size>900000)throw Error('Invalid or oversized collection file.');
   const data=JSON.parse(decoder.decode(bytes(file.content.replace(/\s/g,''))));
-  if(data.format!=='anthology-v2'||!Array.isArray(data.entries)||!Array.isArray(data.planned))throw Error('Unexpected collection format; original left untouched.');
-  return {data:{format:data.format,entries:data.entries.map(entry),planned:data.planned.map(queue)},sha:file.sha};
+  if(data.format!=='anthology-v2'||!Array.isArray(data.entries)||!Array.isArray(data.planned)||(data.travel!=null&&!Array.isArray(data.travel)))throw Error('Unexpected collection format; original left untouched.');
+  return {data:{format:data.format,entries:data.entries.map(entry),planned:data.planned.map(queue),travel:(data.travel??[]).map(travelPin)},sha:file.sha};
 }
 async function writeCollection(env,delta){
   applyDelta(empty(),delta); // validate before accessing GitHub
@@ -123,7 +129,7 @@ export default {async fetch(req,env,ctx){
       let delta;try{delta=JSON.parse(body);applyDelta(empty(),delta);}catch(e){return error(e.message);}
       await checkRepo(env);return json(await writeCollection(env,delta));
     }
-    if(/^\/assets\/memories\/memory-[123]\.jpg$/.test(path)&&req.method==='GET'){
+    if(/^\/assets\/memories\/memory-[1-5]\.jpg$/.test(path)&&req.method==='GET'){
       await checkRepo(env);
       const res=await github(env,'/contents'+path,{headers:{Accept:'application/vnd.github.raw+json'}});
       if(!res.ok)return new Response('',{status:404,headers:{'Cache-Control':'no-store'}});

@@ -11,7 +11,7 @@ try{renderer=new T.WebGLRenderer({antialias:false,alpha:false,powerPreference:'l
 if(renderer){
 const scene=new T.Scene();scene.background=new T.Color('#46372e');
 const cam=new T.PerspectiveCamera(56,16/9,.03,30);
-const homePos=V(0,2.19,1.42),homeLook=V(0,1.91,-1.02);
+const homePos=V(0,2.19,2.12),homeLook=V(0,1.91,-1.02);
 const fullViewport=document.body.classList.contains('viewport-fit');
 let homeActive=true,viewYaw=0,viewPitch=0;
 const baseFov=56,baseAspect=16/9;
@@ -179,6 +179,24 @@ const posters=group();
   }
 
 });
+// Framed atlas on the right acoustic wall; its pin positions are drawn
+// from the same private collection as the interactive close-up map.
+const mapBoard=group(scene,4.975,3.02,.45);mapBoard.rotation.y=-Math.PI/2;
+const mapW=3.36,mapH=1.68;
+const mapMount=mat('#d9c8a2',.95),tackMat=mat('#a7744d',.5,.3),mapPinMat=mat('#c5362c',.35),mapPinStem=mat('#7a2525',.55);
+// A thin unframed, pinned paper sheet with tiny corner tacks.
+box(mapBoard,mapW+.015,mapH+.015,.008,0,0,.043,mapMount);
+for(const x of [-mapW/2+.055,mapW/2-.055])for(const y of [-mapH/2+.055,mapH/2-.055])mesh(mapBoard,new T.SphereGeometry(.016,9,7),tackMat,x,y,.068);
+const mapPinGroup=group(mapBoard);const travelPinGeo=new T.SphereGeometry(.031,12,8),travelStemGeo=new T.CylinderGeometry(.008,.008,.042,8);
+const mapBoardMat=new T.MeshBasicMaterial({color:'#7894a0'});plane(mapBoard,mapW,mapH,0,0,.052,mapBoardMat);
+mapBoard.userData.action='travel';clickable.push(mapBoard);
+let boardPins=[],boardSignature='',mapLoaded=false;
+function drawTravelBoard(pins=boardPins,force=false){
+ boardPins=pins;const signature=JSON.stringify(pins)+renderMode;if(!mapLoaded||(!force&&signature===boardSignature))return;
+ boardSignature=signature;mapPinGroup.clear();for(const pin of pins){const x=pin.lon/180*mapW/2,y=pin.lat/90*mapH/2;const stem=mesh(mapPinGroup,travelStemGeo,mapPinStem,x,y,.074);stem.rotation.x=Math.PI/2;mesh(mapPinGroup,travelPinGeo,mapPinMat,x,y,.102);}const w=renderMode==='16'?256:renderMode==='32'?512:1024;
+ mapBoardMat.map?.dispose();mapBoardMat.map=texture(w,w/2,(c,W,H)=>window.AnthologyTravel.draw(c,W,H,[]));if(renderMode==='smooth'){mapBoardMat.map.magFilter=T.LinearFilter;mapBoardMat.map.minFilter=T.LinearMipmapLinearFilter;}else{mapBoardMat.map.magFilter=T.NearestFilter;mapBoardMat.map.minFilter=T.NearestFilter;mapBoardMat.map.generateMipmaps=false;}mapBoardMat.color.set('#ffffff');mapBoardMat.needsUpdate=true;
+}
+window.AnthologyTravel.load().then(()=>{mapLoaded=true;drawTravelBoard(boardPins,true);}).catch(()=>{});
 // Taller worktop, with all desktop objects and their animations sharing
 // a single coordinate system. Scale around the rear edge to keep wall clearance.
 const deskY=.91,worktopY=1.12,deskScale=1.06;
@@ -195,6 +213,24 @@ for(const x of [-3.25,3.25]){
  box(scene,.12*deskScale,.09*deskScale,1.85*deskScale,front.x,.15,(front.z+rear.z)/2,dark);
 }
 const deskDog=createDeskDog(scene,motion);
+// Small fuzzy blue squeaky toy abandoned beside the dog's bed, face upward.
+{
+ const toy=group(scene,2.63,.018,.52);toy.rotation.y=-.57;
+ const fuzzy=texture(96,96,(c,w,h)=>{c.fillStyle='#b2b2b2';c.fillRect(0,0,w,h);let seed=13;for(let i=0;i<2300;i++){seed=(seed*1664525+1013904223)>>>0;const x=seed%w;seed=(seed*1664525+1013904223)>>>0;const y=seed%h;c.fillStyle=i%3?'#74747485':'#efefef95';c.fillRect(x,y,1+(i%3),1+(i%2));}});
+ const blue=mat('#236da2',.98,0,{map:fuzzy,bumpMap:fuzzy,bumpScale:.009}),blueHead=mat('#398cc4',.98,0,{map:fuzzy,bumpMap:fuzzy,bumpScale:.008}),navy=mat('#111c25',.9),teeth=mat('#eadbb8',.95);
+ sphere(toy,1,0,.044,.028,blue,.062,.040,.113);sphere(toy,1,0,.058,-.104,blueHead,.080,.058,.081);
+ for(const side of [-1,1]){
+   const ear=sphere(toy,1,side*.076,.042,-.145,blue,.044,.028,.031);ear.rotation.y=side*.32;
+   const arm=sphere(toy,1,side*.076,.036,-.019,blue,.045,.026,.030);arm.rotation.y=side*.22;
+   sphere(toy,1,side*.053,.033,.135,blue,.040,.025,.029);
+   sphere(toy,1,side*.026,.108,-.151,navy,.011,.004,.009);
+ }
+ sphere(toy,1,0,.115,-.111,navy,.034,.013,.025);
+ sphere(toy,1,0,.101,-.067,navy,.051,.008,.019);
+ // Individual stitches on the grin, matching the reference's comical teeth.
+ for(let i=0;i<7;i++){const x=(i-3)*.0125;const t=sphere(toy,1,x,.107,-.067-Math.abs(i-3)*.0018,teeth,.0061,.0039,.012-Math.abs(i-3)*.0015);t.rotation.y=(i-3)*.06;}
+}
+
 // Soft reflected light from the floor makes the dog's dark coat legible.
 const dogBounce=new T.PointLight('#dcba91',1.25,2.6,1.8);dogBounce.position.set(1.55,.43,.87);scene.add(dogBounce);
 function shelf(x,y,w){const g=group(scene,x,y,-1.85);box(g,w,.10,.64,0,0,0,shelfMat);for(const i of [-1,1])box(g,.09,.23,.08,i*(w*.36),-.13,-.22,dark);mark(g,'books');return g;}
@@ -252,6 +288,30 @@ for(let i=0;i<13;i++){
 }
 crumpledPaper(wastebasket,-.28,.075,.31,.105,14);
 crumpledPaper(wastebasket,.23,.060,.32,.085,15);
+// Crumpled cotton socks on the exposed floor between the rug and wastebasket.
+{
+ const sockMat=mat('#ffffff',.99,0,{vertexColors:true,side:T.DoubleSide});
+ function droppedSock(x,z,yaw,seed){
+   const g=group(scene,x,.004,z);g.rotation.y=yaw;
+   const shape=[[-.19,.026,.013,.019],[-.155,.032,.058,.026],[-.090,.024,.068,.017],[-.02,.030,.065,.022],[.048,.046,.074,.035],[.118,.034,.059,.025],[.176,.022,.056,.014],[.216,.027,.062,.016]];
+   const verts=[],colors=[],indices=[],n=20;
+   for(let j=0;j<shape.length;j++){
+     const [s,y,r,h]=shape[j],bend=j<4?0:(j-3)*.020,prev=shape[Math.max(0,j-1)][0],next=shape[Math.min(shape.length-1,j+1)][0];
+     for(let i=0;i<n;i++){const a=i/n*Math.PI*2,fold=1+.11*Math.sin(a*3+seed+j*.8)+.06*Math.sin(a*6-j*1.9);const dx=r*Math.cos(a)*fold;
+       verts.push(bend+dx,Math.max(.006,y+h*Math.sin(a)*fold+.004*Math.cos(a*5+seed+j)),s+(j>3?-.15*dx:0));
+       const grey=j<2||(j===4&&Math.cos(a)>.26);const col=new T.Color(grey?'#999c9a':'#dad9d0');col.multiplyScalar(.90+.075*Math.sin(i*2.8+j*4.3+seed)+.034*Math.cos(i*3.7+j));colors.push(col.r,col.g,col.b);
+     }
+   }
+   for(let j=0;j<shape.length-1;j++)for(let i=0;i<n;i++){const a=j*n+i,b=j*n+(i+1)%n,c=(j+1)*n+i,d=(j+1)*n+(i+1)%n;indices.push(a,b,c,b,d,c);}
+   const geom=new T.BufferGeometry();geom.setAttribute('position',new T.Float32BufferAttribute(verts,3));geom.setAttribute('color',new T.Float32BufferAttribute(colors,3));geom.setIndex(indices);geom.computeVertexNormals();mesh(g,geom,sockMat,0,0,0);
+   const cuff=mat('#bcbfb7',.98),opening=mat('#777a75',.99);
+   const lip=mesh(g,new T.TorusGeometry(.055,.006,5,22),cuff,.080,.026,.216);lip.scale.y=.27;lip.rotation.y=-.15;
+   const hole=mesh(g,new T.CircleGeometry(.049,22),opening,.080,.026,.215);hole.scale.y=.28;
+   for(let i=0;i<7;i++){const xx=.080+(i-3)*.013;const ridge=box(g,.003,.002,.028,xx,.038-(Math.abs(i-3)*.001),.195,cuff);ridge.rotation.y=.15;}
+ }
+ droppedSock(-3.02,.94,1.05,3);droppedSock(-2.85,1.18,-.50,8);
+}
+
 // A glimpse of a real bedroom: the foot of an unmade bed along the
 // left wall, a rounded padded mattress, and loosely draped textiles.
 const bedroomBed=group(scene,-3.76,0,3.63);bedroomBed.scale.x=1.28;
@@ -268,6 +328,158 @@ function roundedBox(parent,w,h,d,r,x,y,z,material){
  }
  geo.computeVertexNormals();return mesh(parent,geo,material,x,y,z);
 }
+// Red lacquered two-column, four-tier floor bookcase, based on the reference.
+// It sits directly below the paper travel atlas, alongside the floor fig.
+const floorBookcase=mark(group(scene,4.64,0,1.35),'books');floorBookcase.rotation.y=-Math.PI/2;
+const caseW=3.10,caseH=1.50,caseDepth=.70,caseRail=.068,caseBottom=.085,caseRow=(caseH-5*caseRail)/4,caseBay=(caseW-3*caseRail)/2;
+const lacquer=mat('#9d302b',.62,.04),backRed=mat('#772820',.86),plinthRed=mat('#5a2925',.78);
+function cubbyOutline(target,x0,y0,w,h,r){target.moveTo(x0+r,y0);target.lineTo(x0+w-r,y0);target.quadraticCurveTo(x0+w,y0,x0+w,y0+r);target.lineTo(x0+w,y0+h-r);target.quadraticCurveTo(x0+w,y0+h,x0+w-r,y0+h);target.lineTo(x0+r,y0+h);target.quadraticCurveTo(x0,y0+h,x0,y0+h-r);target.lineTo(x0,y0+r);target.quadraticCurveTo(x0,y0,x0+r,y0);target.closePath();}
+const caseShape=new T.Shape();cubbyOutline(caseShape,-caseW/2,0,caseW,caseH,.09);
+const floorCubby=[];for(let row=0;row<4;row++)for(let col=0;col<2;col++){const x=-caseW/2+caseRail+col*(caseBay+caseRail),y=caseRail+row*(caseRow+caseRail);const hole=new T.Path();cubbyOutline(hole,x,y,caseBay,caseRow,row===0||row===3?.033:.015);caseShape.holes.push(hole);floorCubby.push({x,y:y+caseBottom,w:caseBay,h:caseRow});}
+mesh(floorBookcase,new T.ExtrudeGeometry(caseShape,{depth:caseDepth-.045,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.009,bevelThickness:.009,curveSegments:6}),lacquer,0,caseBottom,-caseDepth/2);
+roundedBox(floorBookcase,caseW-.026,caseH-.026,.042,.019,0,caseBottom+caseH/2,-caseDepth/2-.015,backRed);
+roundedBox(floorBookcase,caseW-.08,.075,caseDepth-.055,.022,0,.045,-.015,plinthRed);
+// Wide five-tier opal-glass bubble lamp on the far-right top of the bookcase.
+const bubbleLamp=group(floorBookcase,1.04,caseBottom+caseH+.012,.045);bubbleLamp.userData.action='bubblelamp';clickable.push(bubbleLamp);
+const bubbleGlass=mat('#e99035',.24,.015,{emissive:'#ff7c18',emissiveIntensity:.54,side:T.DoubleSide}),bubbleRim=mat('#ffab48',.32,.015,{emissive:'#ff9e36',emissiveIntensity:.64}),bubbleBase=mat('#bf7334',.52,.10),bubbleCord=mat('#4d2c1b',.85);
+const bubbleHeight=.58,bubbleProfile=[new T.Vector2(0,.004),new T.Vector2(.176,.004)];
+for(let tier=0;tier<5;tier++)for(let i=0;i<=14;i++){if(tier&&i===0)continue;const t=i/14,y=.016+(tier+t)*.1115;const radius=(.179+.057*(.5-.5*Math.cos(Math.PI*2*t)))*(1-.045*tier/4);bubbleProfile.push(new T.Vector2(radius,y));}
+bubbleProfile.push(new T.Vector2(.173,bubbleHeight-.002),new T.Vector2(.142,bubbleHeight+.002),new T.Vector2(.136,bubbleHeight-.038),new T.Vector2(.128,bubbleHeight-.055));
+mesh(bubbleLamp,new T.LatheGeometry(bubbleProfile,56),bubbleGlass,0,0,0);
+const glassLip=mesh(bubbleLamp,new T.TorusGeometry(.151,.012,10,48),bubbleRim,0,bubbleHeight-.004,0);glassLip.rotation.x=Math.PI/2;
+cyl(bubbleLamp,.129,.129,.008,0,bubbleHeight-.052,0,bubbleRim,40);
+cyl(bubbleLamp,.167,.176,.024,0,.012,0,bubbleBase,40);
+const bubblePoint=new T.PointLight('#ff982c',4.8,2.7,1.9);bubblePoint.position.set(0,.29,-.045);bubbleLamp.add(bubblePoint);
+const cord=new T.CatmullRomCurve3([V(.13,.015,-.10),V(.19,.017,-.19),V(.28,.016,-.22),V(.36,.017,-.28),V(.39,.012,-.31)]);mesh(bubbleLamp,new T.TubeGeometry(cord,24,.007,6,false),bubbleCord,0,0,0,false);
+let bubbleOn=true;function setBubbleOn(on){bubbleOn=on;bubbleGlass.emissiveIntensity=on?.54:0;bubbleRim.emissiveIntensity=on?.64:0;bubblePoint.intensity=on?4.8:0;}
+// Two slightly staggered tabletop frames on the left end of the media case.
+const shelfFrameBlack=mat('#211f20',.62),shelfFrameMat=mat('#e0d6c3',.89);
+function shelfPhotoFrame(index,x,z,w,h,yaw,tilt){
+  const root=group(floorBookcase,x,caseBottom+caseH+.018,z);root.rotation.y=yaw;
+  const face=group(root,0,.005,0);face.rotation.x=-tilt;
+  box(face,w,h,.035,0,h/2,0,shelfFrameBlack);
+  box(face,w-.048,h-.048,.008,0,h/2,.021,shelfFrameMat);
+  const imageW=w-.11,imageH=imageW*.75,photoMaterial=new T.MeshBasicMaterial({color:'#a59b8c'});
+  plane(face,imageW,imageH,0,h/2,.027,photoMaterial);
+  window.AnthologyMemoryImage(index,image=>{const record={material:photoMaterial,image,ratio:.75,type:'photo',crop:window.AnthologyMemoryCrop(image,.75),gamma:1};wallArtTextures.push(record);paintWallTexture(record);});
+  // The top tilts toward the rear, and the folding kickstand spreads on the shelf.
+  const hinge=V(0,h*.60,-.018);face.updateMatrix();hinge.applyMatrix4(face.matrix);
+  bar(root,hinge,V(0,.011,-.205),.018,shelfFrameBlack);
+  box(root,.085,.013,.055,0,.009,-.205,shelfFrameBlack);
+  root.userData.action='photo';root.userData.photo=index;root.userData.photoFace=face;root.userData.photoCenter=h/2;clickable.push(root);
+}
+shelfPhotoFrame(3,-1.08,.015,.49,.395,.09,.40);
+shelfPhotoFrame(4,-.59,.105,.45,.365,-.13,.35);
+// A little everyday clutter between the framed photos and the amber lamp.
+{
+const caseTop=caseBottom+caseH+.012;
+const keyDish=group(floorBookcase,-.015,caseTop,.095);keyDish.rotation.y=.18;keyDish.scale.z=.91;
+const dishGlass=mat('#164e50',.18,.17,{side:T.DoubleSide}),dishEdge=mat('#286768',.18,.14);
+const dishProfile=[[0,.008],[.12,.008],[.164,.016],[.194,.036],[.219,.065],[.233,.088],[.237,.105],[.232,.117],[.220,.121],[.207,.116],[.205,.103],[.197,.082],[.179,.061],[.150,.043],[.115,.033],[0,.032]].map(p=>new T.Vector2(...p));
+mesh(keyDish,new T.LatheGeometry(dishProfile,64),dishGlass,0,0,0);
+const rim=mesh(keyDish,new T.TorusGeometry(.224,.011,10,56),dishEdge,0,.109,0);rim.rotation.x=Math.PI/2;
+const keyMetal=mat('#aea99c',.29,.62),keyBrass=mat('#b6a06e',.4,.48),fobRubber=mat('#191c1c',.72);
+const ring=mesh(keyDish,new T.TorusGeometry(.045,.0045,8,24),keyMetal,.030,.061,.038);ring.rotation.x=Math.PI/2;ring.rotation.z=-.18;
+function dishKey(x,z,angle,col){
+ const k=group(keyDish,x,.048,z);k.rotation.y=angle;
+ const kHead=mesh(k,new T.TorusGeometry(.020,.007,7,20),col,0,.007,.02);kHead.rotation.x=Math.PI/2;
+ box(k,.022,.007,.084,0,.007,-.034,col);for(let i=0;i<3;i++)box(k,.011,.007,.011,-.015,.007,-.046-i*.013,col);
+ return k;
+}
+dishKey(.016,.009,-.72,keyMetal);dishKey(-.003,.014,.49,keyBrass);
+const carFob=group(keyDish,.099,.065,-.041);carFob.rotation.y=-.48;carFob.rotation.x=-.48;
+roundedBox(carFob,.064,.027,.117,.009,0,.013,0,fobRubber);
+roundedBox(carFob,.047,.003,.069,.0014,0,.028,-.004,mat('#343b3c',.82));
+for(let i=0;i<3;i++)roundedBox(carFob,.034,.003,.015,.0014,0,.031,-.024+i*.023,mat('#69716c',.88));
+const fobRing=mesh(carFob,new T.TorusGeometry(.015,.003,6,18),keyMetal,0,.018,.069);fobRing.rotation.x=Math.PI/2;
+const receipt=group(keyDish,-.089,.070,-.042);receipt.rotation.y=.4;receipt.rotation.x=.70;
+box(receipt,.085,.004,.102,0,0,0,mat('#dad5bd'));box(receipt,.076,.005,.053,.005,.003,-.017,mat('#c7c8b2'));for(let i=0;i<4;i++)box(receipt,.045-(i%2)*.01,.001,.002,0,.007,-.034+i*.012,mat('#817f71'));
+// Small closed Newport menthol-gold pack with a cream-and-green closed lighter.
+const pack=group(floorBookcase,.431,caseTop+.030,.14);pack.rotation.y=-.30;
+const packGreen=mat('#087b68',.61),packCream=mat('#ede8cc',.65);
+roundedBox(pack,.136,.058,.225,.005,0,0,0,packGreen);box(pack,.137,.057,.063,0,0,-.001,packCream);
+box(pack,.135,.055,.077,0,0,-.073,packGreen);box(pack,.135,.055,.087,0,0,.067,packGreen);
+const packFace=texture(128,210,(c,w,h)=>{
+ c.fillStyle='#f7f0da';c.fillRect(0,0,w,h);c.fillStyle='#087c69';c.fillRect(4,4,w-8,52);c.fillRect(4,104,w-8,h-108);
+ c.fillStyle='#b0b27c';for(let y=9;y<52;y+=7)c.fillRect(29,y,w-35,1);for(let y=110;y<h-9;y+=7)c.fillRect(29,y,w-35,1);
+ c.fillStyle='#c3b564';c.fillRect(26,4,2,52);c.fillRect(26,104,2,h-108);
+ c.fillStyle='#8f7c39';c.font='bold 24px Arial';c.textAlign='center';c.fillText('Newport',w/2,80);c.font='bold 10px Arial';c.fillText('MENTHOL GOLD',w/2,96);
+ c.fillStyle='#ccbd77';c.beginPath();c.moveTo(49,176);c.quadraticCurveTo(113,130,111,171);c.quadraticCurveTo(109,161,49,176);c.fill();c.fillStyle='#f6f4e3';c.font='bold 12px Arial';c.fillText('CIGARETTES',w/2,200);
+});
+const packLabel=plane(pack,.132,.221,0,.030,0,new T.MeshBasicMaterial({map:packFace}));packLabel.rotation.x=-Math.PI/2;
+const lighter=group(pack,.021,.044,.028);lighter.rotation.y=.66;
+const lighterIvory=mat('#dbd9c9',.34,.12),lighterSeam=mat('#77796f',.34,.35);
+roundedBox(lighter,.092,.026,.142,.009,0,0,0,lighterIvory);
+box(lighter,.087,.001,.002,0,.014,-.025,lighterSeam);
+const hingePin=cyl(lighter,.005,.005,.023,-.047,.002,-.025,keyMetal,12);hingePin.rotation.x=Math.PI/2;
+const lighterTop=texture(88,136,(c,w,h)=>{c.fillStyle='#dedccf';c.fillRect(0,0,w,h);c.strokeStyle='#8a8b82';c.lineWidth=1;c.beginPath();c.moveTo(2,43);c.lineTo(w-2,43);c.stroke();c.save();c.translate(w-10,6);c.rotate(Math.PI/2);c.fillStyle='#659a86';c.font='bold 14px Arial';c.fillText('ZIPPO',2,3);c.restore();});
+const lighterArt=plane(lighter,.087,.135,0,.0143,0,new T.MeshBasicMaterial({map:lighterTop}));lighterArt.rotation.x=-Math.PI/2;
+}
+// A freestanding garment rail barely enters the far-right edge of the view.
+// The end hoodie turns outward on its hanger, exposing the supplied back print.
+{
+ const rail=group(scene,4.54,0,3.76);rail.rotation.y=-Math.PI/2;
+ const tube=mat('#a3a29b',.34,.57),railFoot=mat('#383936',.68),hangerWood=mat('#b88b56',.66),hook=mat('#959896',.32,.57);
+ const railH=2.54,railW=1.48;
+ for(const x of [-railW/2,railW/2]){
+   bar(rail,V(x,.10,0),V(x,railH,0),.021,tube);
+   bar(rail,V(x,.065,-.30),V(x,.065,.30),.026,tube);
+   for(const z of [-.29,.29])cyl(rail,.032,.032,.04,x,.02,z,railFoot,12);
+   sphere(rail,.024,x,railH,0,tube);
+ }
+ bar(rail,V(-railW/2,railH,0),V(railW/2,railH,0),.020,tube);
+ // Drape elliptical rings with irregular hems and subtle folds; fabric is not a rigid box.
+ function fabricForm(parent,rings,material,seed=0){
+   const points=[],idx=[],n=26;
+   rings.forEach(([y,rx,rz,cx=0,cz=0],j)=>{for(let k=0;k<n;k++){const a=k/n*Math.PI*2,fold=(1+.022*Math.sin(a*7+seed+j*.64)+.012*Math.cos(a*11+seed));points.push(cx+rx*Math.cos(a)*fold,y+.007*Math.sin(a*5+seed+j),cz+rz*Math.sin(a)*fold);}});
+   for(let j=0;j<rings.length-1;j++)for(let k=0;k<n;k++){const a=j*n+k,b=j*n+(k+1)%n,c=(j+1)*n+k,d=(j+1)*n+(k+1)%n;idx.push(a,b,c,b,d,c);}
+   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(points,3));geo.setIndex(idx);geo.computeVertexNormals();return mesh(parent,geo,material,0,0,0);
+ }
+ function garment(x,yaw,col,kind,seed){
+   const g=group(rail,x,railH-.13,0);g.rotation.y=yaw;
+   const cloth=mat(col,.98,0,{side:T.DoubleSide}),shade=mat(new T.Color(col).multiplyScalar(.72),.98,0,{side:T.DoubleSide}),trim=mat(new T.Color(col).multiplyScalar(1.12),.93,0,{side:T.DoubleSide});
+   // visible metal hooks wrap over the rail and support wooden shoulders
+   const hookCurve=new T.CatmullRomCurve3([V(0,.002,0),V(0,.11,0),V(0,.162,.024),V(0,.172,-.025),V(0,.124,-.043)]);
+   mesh(g,new T.TubeGeometry(hookCurve,18,.005,6,false),hook,0,0,0);
+   bar(g,V(0,.00,0),V(-.255,-.155,0),.018,hangerWood);bar(g,V(0,.00,0),V(.255,-.155,0),.018,hangerWood);
+   const torso=group(g,0,-.09,0);torso.scale.set(.94,kind==='work'?1.09:kind==='jacket'?1.25:1.22,.64);
+   fabricForm(torso,[[0,.105,.072],[-.045,.21,.104],[-.124,.287,.122],[-.24,.273,.124],[-.40,.252,.112],[-.60,.246,.110],[-.78,.238,.106],[-.81,.246,.112]],cloth,seed);
+   fabricForm(torso,[[-.766,.25,.122],[-.825,.244,.112]],shade,seed);
+   for(const side of [-1,1]){
+     const sleeve=group(torso,side*.257,-.126,0);sleeve.rotation.z=side*.10;sleeve.rotation.x=.035*side;sleeve.scale.set(.78,1.08,.77);
+     fabricForm(sleeve,[[.025,.096,.096],[-.09,.116,.10],[-.23,.106,.094],[-.43,.087,.080],[-.61,.069,.066],[-.68,.064,.06]],cloth,seed+side);
+     fabricForm(sleeve,[[-.62,.071,.068],[-.69,.065,.059]],shade,seed);
+     const foldCurve=new T.CatmullRomCurve3([V(side*.044,-.15,.091),V(side*.055,-.35,.081),V(side*.037,-.56,.064)]);
+     mesh(sleeve,new T.TubeGeometry(foldCurve,10,.004,5,false),shade,0,0,0,false);
+   }
+   if(kind==='hood'){
+     // Rounded folded hood hangs over the upper back, with seam and collar dip.
+     const hood=group(torso,0,-.041,.058);hood.scale.set(.94,.82,.79);
+     fabricForm(hood,[[.105,.063,.06], [.071,.157,.10],[-.045,.194,.13],[-.16,.176,.132],[-.235,.093,.095],[-.255,.036,.034]],cloth,seed+.7);
+     const seam=new T.CatmullRomCurve3([V(0,.10,.057),V(.012,.05,.112),V(.004,-.07,.139),V(0,-.17,.13),V(-.018,-.245,.045)]);
+     mesh(hood,new T.TubeGeometry(seam,16,.004,5,false),trim,0,0,0,false);
+   }else{
+     const collar=group(torso,0,-.04,.078),collarMat=kind==='work'?mat('#795d42',.99):shade;
+     for(const side of [-1,1]){const c=box(collar,.12,.13,.025,side*.068,-.04,.026,collarMat);c.rotation.z=side*.40;}
+     box(torso,.011,.68,.009,0,-.44,.14,shade);box(torso,.007,.66,.006,0,-.44,.147,hook);
+     if(kind==='work'){box(torso,.061,.043,.004,.142,-.29,.143,mat('#b78a4c'));for(let side of [-1,1]){const pocket=box(torso,.14,.015,.007,side*.136,-.56,.137,shade);pocket.rotation.z=side*.32;}}
+   }
+   return torso;
+ }
+ garment(.57,1.12,'#5e6054','work',1);
+ garment(.38,1.34,'#322c29','jacket',6);
+ garment(.18,1.22,'#7e776c','hood',3);
+ garment(-.012,1.34,'#4b5149','hood',7);
+ const highLife=garment(-.43,-.10,'#27252a','hood',0);
+ const printMat=mat('#ffffff',.94,0,{transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1});
+ const print=plane(highLife,.415,.427,0,-.47,.142,printMat);
+ const img=new Image();img.onload=()=>{
+   const map=texture(130,152,(c,w,h)=>{c.drawImage(img,0,0,w,h);const pixels=c.getImageData(0,0,w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,r=pixels.data[i],g=pixels.data[i+1],b=pixels.data[i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b);const edge=Math.min(1,x/5,(w-1-x)/5,y/5,(h-1-y)/5);pixels.data[i+3]=255*edge*Math.min(1,Math.max(0,(mx-45)/38,(mx-mn-12)/22));}c.putImageData(pixels,0,0);});
+   printMat.map=map;printMat.emissive.set('#d8bca2');printMat.emissiveMap=map;printMat.emissiveIntensity=.22;printMat.needsUpdate=true;
+ };img.src='assets/posters/high-life-print.png';
+}
+// Bookends stay in the book bays, leaving the other cubbies clear for cases.
+const bookendMat=mat('#836d4c',.56,.29);for(const j of [4,7]){const c=floorCubby[j];const x=c.x+c.w-.22;box(floorBookcase,.12,.018,.21,x,c.y+.011,-.13,bookendMat);box(floorBookcase,.018,.14,.21,x+.045,c.y+.082,-.13,bookendMat);}
 box(bedroomBed,1.76,.20,3.22,0,.37,0,bedFrame);
 for(const x of [-.74,.74])for(const z of [-1.40,1.40])box(bedroomBed,.12,.33,.12,x,.165,z,bedFrame);
 roundedBox(bedroomBed,1.74,.26,3.18,.105,0,.60,0,mattressMat);
@@ -330,7 +542,7 @@ const fringeMat=mat('#5c7391');
 for(let i=0;i<=30;i++){const p=throwPoint(i/30,1),end=p.clone().add(V(.008*Math.sin(i*3),-.045-.018*Math.sin(i*2),-.013));bar(bedroomBed,p,end,.0027,fringeMat);}
 // Tall three-panel apartment window on the left wall. A hand-drawn
 // layered nighttime cityscape sits behind actual recessed sash geometry.
-const cityWindow=group(scene,-5.07,2.40,.82);cityWindow.rotation.y=Math.PI/2;
+const cityWindow=group(scene,-5.07,2.40,1.76);cityWindow.rotation.y=Math.PI/2;
 const windowW=2.86,windowH=2.30;
 const cityFlicker=[];
 const nightCity=texture(1024,824,(c,w,h)=>{
@@ -457,7 +669,21 @@ box(ac,.135,.175,.025,.327,-.065,.27,acHousing);
 for(const y of [-.098,.020]){const knob=cyl(ac,.034,.034,.029,.324,y,.293,acGrille,18);knob.rotation.x=Math.PI/2;}
 sphere(ac,.012,.326,-.153,.290,new T.MeshBasicMaterial({color:'#6da785'}),1,1,.25);
 for(const x of [-.45,.45])box(ac,.060,.35,.035,x,0,-.16,windowRecess);
-const cityBounce=new T.PointLight('#8aaddf',2.1,4.2,1.8);cityBounce.position.set(-4.75,2.15,.82);scene.add(cityBounce);
+const cityBounce=new T.PointLight('#8aaddf',2.1,4.2,1.8);cityBounce.position.set(-4.75,2.15,1.76);scene.add(cityBounce);
+// Chicago Bears paper poster, mounted on the left wall beside the window.
+const bearsPoster=group(scene,-5.105,2.64,-.86);bearsPoster.rotation.y=Math.PI/2;bearsPoster.rotation.z=-.087;
+const bearsCrop=[12,37,420,611],bearsH=2.13,bearsW=bearsH*bearsCrop[2]/bearsCrop[3];
+box(bearsPoster,bearsW+.021,bearsH+.021,.006,0,0,0,paper);
+const bearsPaper=mat('#ffffff',.91);plane(bearsPoster,bearsW,bearsH,0,0,.004,bearsPaper);
+registerWallTexture(bearsPaper,'assets/posters/chicago-bears.png',bearsCrop[3]/bearsCrop[2],'poster',bearsCrop,.78);
+for(const x of [-bearsW/2+.055,bearsW/2-.055]){const tape=box(bearsPoster,.105,.047,.007,x,bearsH/2-.025,.008,mat('#bca888',.92));tape.rotation.z=x>0?.12:-.12;}
+// Slightly smaller vintage Illinois print, irregularly layered over the Bears print's upper corner.
+const illinoisPoster=group(scene,-5.083,3.25,-1.66);illinoisPoster.rotation.y=Math.PI/2;illinoisPoster.rotation.z=.115;
+const illinoisCrop=[24,42,488,702],illinoisH=1.30,illinoisW=illinoisH*illinoisCrop[2]/illinoisCrop[3];
+box(illinoisPoster,illinoisW+.018,illinoisH+.018,.004,0,0,0,paper);
+const illinoisPaper=mat('#ffffff',.94);plane(illinoisPoster,illinoisW,illinoisH,0,0,.004,illinoisPaper);
+registerWallTexture(illinoisPaper,'assets/posters/illinois.png',illinoisCrop[3]/illinoisCrop[2],'poster',illinoisCrop,.95);
+const illinoisTape=box(illinoisPoster,.16,.052,.007,.09,illinoisH/2-.022,.008,mat('#bca888',.9));illinoisTape.rotation.z=-.12;
 const plant=group(scene,2.75,3.34,-1.76);
 const clay=mat('#9d7c57',.91);cyl(plant,.20,.145,.25,0,.125,0,clay);const potRim=mesh(plant,new T.TorusGeometry(.189,.026,6,24),mat('#b99d77'),0,.25,0);potRim.rotation.x=Math.PI/2;cyl(plant,.169,.169,.025,0,.255,0,mat('#3e3b2d'));
 const shades=['#375639','#466c43','#66814a','#7d8b4d','#4b704d'].map(c=>mat(c,.83,0,{side:T.DoubleSide}));
@@ -483,7 +709,7 @@ vine([V(0,.25,0),V(-.12,.48,-.04),V(-.28,.52,.03),V(-.39,.25,.13)],3);
 for(let i=0;i<9;i++){const a=i*2.4,end=V(Math.cos(a)*(.14+(i%3)*.08),.34+(i%4)*.07,Math.sin(a)*.16);bar(plant,V(0,.26,0),end,.008,green);leaf(plant,end,V(Math.cos(a)*.62,.54,Math.sin(a)*.38),.85+(i%3)*.10,i);}
 // Floor-standing fiddle-leaf fig, based on the reference's upright woody
 // trunk, broad sculpted leaves and weathered reddish terracotta planter.
-const floorFig=group(scene,4.32,0,-.05);
+const floorFig=group(scene,4.43,0,-.88);
 floorFig.rotation.y=.26;floorFig.scale.set(1.20,1.22,1.20);
 const terracottaTex=texture(256,256,(c,w,h)=>{
  c.fillStyle='#a35b40';c.fillRect(0,0,w,h);
@@ -693,10 +919,10 @@ let barOn=true;
 function switchBar(){barOn=!barOn;barDown.intensity=barOn?25:0;barRear.intensity=barOn?10.5:0;barEmit.color.set(barOn?'#ffc07c':'#242d2e');barBackEmit.color.set(barOn?'#f49a48':'#34302d');wallHalo.visible=barOn;const b=document.getElementById('barToggle');if(b){b.textContent=barOn?'▰ Bar on':'▰ Bar off';b.setAttribute('aria-pressed',String(barOn));}}
 let allLightOn=true;
 function toggleAllLights(){
- const any=barOn||!room.classList.contains('is-dark')||allLightOn;const next=!any;
+ const any=barOn||bubbleOn||!room.classList.contains('is-dark')||allLightOn;const next=!any;
  if(next!==!room.classList.contains('is-dark'))window.Anthology.toggleLamp();
  if(barOn!==next)switchBar();
- allLightOn=next;setPixies(next);smiskiMaterial.emissiveIntensity=next?.14:.48;wallArtTextures.forEach(r=>{if(r.crop&&r.material.emissive)r.material.emissiveIntensity=next?.22:0;});warmBias.intensity=next?3.5:0;underShelf.intensity=next?3.8:0;rightWash.intensity=next?9:0;rightFill.intensity=next?5:0;bedFill.intensity=next?3.4:0;ambient.intensity=next?.78:.28;mainLight.intensity=next?.47:.13;bounce.intensity=next?5:1.2;
+ allLightOn=next;setBubbleOn(next);setPixies(next);smiskiMaterial.emissiveIntensity=next?.14:.48;wallArtTextures.forEach(r=>{if(r.crop&&r.material.emissive)r.material.emissiveIntensity=next?.22:0;});warmBias.intensity=next?3.5:0;underShelf.intensity=next?3.8:0;rightWash.intensity=next?9:0;rightFill.intensity=next?5:0;bedFill.intensity=next?3.4:0;ambient.intensity=next?.78:.28;mainLight.intensity=next?.47:.13;bounce.intensity=next?5:1.2;
  const b=document.getElementById('lampToggle');b.textContent=next?'☀ Lights on':'☾ Lights off';b.setAttribute('aria-pressed',String(next));
 }
 const deck=mark(group(deskSpace,-.25,deskY+.105,-1.12),'movies');box(deck,1.88,.21,.53,0,0,0,dark);box(deck,1.85,.17,.016,0,0,.273,black);box(deck,.76,.067,.019,-.44,.022,.284,metal);box(deck,.75,.065,.019,.47,.022,.284,dark);frontLabel(deck,.56,.055,.47,.023,.296,'DVD VIDEO','#141d20','');frontLabel(deck,.53,.043,-.44,-.057,.296,'00:00','#26392f','');for(let i=0;i<4;i++)box(deck,.063,.026,.025,.42+i*.105,-.057,.291,metal);
@@ -740,7 +966,34 @@ for(const [label,x,z,color] of [['Y',.175,-.079,'#e9c95f'],['X',.136,-.040,'#82b
 cyl(controls,.024,.024,.010,0,.103,-.075,mat('#c3c7bc',.55));controllerSymbol('X','#465e4f',0,.110,-.075,.032);
 for(const [x,label] of [[-.039,'▣'],[.039,'≡']]){cyl(controls,.011,.011,.008,x,.102,-.034,trim,16);controllerSymbol(label,'#242d2e',x,.108,-.034,.017);}
 box(controls,.038,.006,.018,0,.102,.016,controllerGrip);
-const rack=mark(group(deskSpace,-2.03,deskY+.57,-1.15),'music');box(rack,.59,1.14,.055,0,0,-.223,dark);box(rack,.045,1.14,.48,-.285,0,0,dark);box(rack,.045,1.14,.48,.285,0,0,dark);box(rack,.59,.075,.48,0,.558,0,dark);box(rack,.62,.07,.50,0,-.585,0,dark);for(let i=0;i<16;i++)box(rack,.54,.014,.41,0,-.50+i*.064,.03,metal);box(rack,.055,1.04,.064,-.27,0,.24,metal);box(rack,.055,1.04,.064,.27,0,.24,metal);frontLabel(rack,.26,.046,0,.527,.264,'COMPACT DISC','#323432');
+// Motorized flip-style CD tower: exposed, pivoting jewel-case banks and a narrow control spine.
+const rack=mark(group(deskSpace,-2.03,deskY+.59,-1.15),'music');rack.rotation.y=.10;
+const rackBlack=mat('#23272b',.43,.10),rackTrim=mat('#626972',.39,.42),rackRail=mat('#3b4148',.52,.24),rackRubber=mat('#16191d',.78),rackLight=new T.MeshBasicMaterial({color:'#f6b36a'});
+const rackBase=cyl(rack,.35,.39,.052,0,-.565,0,rackBlack,36);rackBase.scale.z=.80;
+const rackFoot=cyl(rack,.285,.31,.025,0,-.592,0,rackRubber,36);rackFoot.scale.z=.78;
+roundedBox(rack,.145,1.105,.17,.065,0,.00,.185,rackBlack);
+roundedBox(rack,.078,.845,.024,.011,0,-.058,.278,rackTrim);
+const rackControl=group(rack,0,.370,.28);
+for(let i=0;i<2;i++){const button=cyl(rackControl,.028,.028,.011,0,-i*.075,0,rackRubber,20);button.rotation.x=Math.PI/2;const edge=cyl(rackControl,.022,.022,.008,0,-i*.075,.009,rackTrim,20);edge.rotation.x=Math.PI/2;}
+box(rackControl,.035,.013,.013,0,-.154,.011,rackLight);
+roundedBox(rack,.105,.11,.16,.036,0,.54,.18,rackBlack);
+box(rack,.078,.019,.022,0,.565,.265,rackLight);
+const rackSlots=[];let activeRackFlip=null;
+for(let row=0;row<16;row++)for(const side of [-1,1]){
+ const y=-.49+row*.060,wing=group(rack,side*.155,y,-.12);wing.rotation.y=side*.40;
+ // Individual hinged open trays fan outward, revealing the motorized center.
+ const tray=group(wing,0,0,0),rest=row>=13?[-.12,-.29,-.52][row-13]:0;tray.rotation.x=rest;
+ box(tray,.304,.010,.034,0,0,.025,rackRail);
+ for(const x of [-.145,.145])box(tray,.013,.012,.32,x,0,.178,rackTrim);
+ box(tray,.304,.012,.025,0,0,.335,rackRubber);
+ const hinge=cyl(wing,.018,.018,.28,0,0,.002,rackBlack,8);hinge.rotation.z=Math.PI/2;
+ rackSlots.push({tray,rest,entry:null});
+}
+rackSlots.reverse(); // Begin at the upper flip trays, then fill downward.
+function mountRackCase(slot,entry){slot.entry=entry;updateRackCase(slot);}
+function updateRackCase(slot){if(!slot.entry)return;slot.tray.updateWorldMatrix(true,false);const q=slot.tray.getWorldQuaternion(new T.Quaternion()),base=deskSpace.getWorldQuaternion(new T.Quaternion());slot.entry.position.copy(deskSpace.worldToLocal(slot.tray.localToWorld(V(0,.021,.17))));slot.entry.quaternion.copy(base.invert().multiply(q));}
+function triggerRackFlip(entry){if(activeRackFlip){const old=activeRackFlip.slot;old.tray.rotation.x=old.rest;updateRackCase(old);}const slot=rackSlots.find(s=>s.entry?.userData.entry===entry?.id)||rackSlots[0];activeRackFlip={slot,time:0};}
+function animateRackFlip(dt){if(!activeRackFlip)return;const f=activeRackFlip;f.time+=dt;const t=motion?1:Math.min(1,f.time/.84);f.slot.tray.rotation.x=f.slot.rest-.89*Math.sin(Math.PI*t);updateRackCase(f.slot);if(t>=1){f.slot.tray.rotation.x=f.slot.rest;updateRackCase(f.slot);activeRackFlip=null;}}
 // Personal frames use the same texture-resolution pipeline as the posters.
 // The lower frame is portrait-shaped to fit the new Arch memory.
 function picture(x,y,w,h,index){
@@ -757,8 +1010,8 @@ function picture(x,y,w,h,index){
 // the reference's poses with round heads and soft, tiny limbs.
 const smiskiMaterial=mat('#c5d4a0',.90,0,{emissive:'#99bb65',emissiveIntensity:.14});
 const smiskiFace=mat('#66734f',.92);
-function smiski(kind,x,z,yaw=0){
- const g=group(deskSpace,x,deskY,z);g.rotation.y=yaw;
+function smiski(kind,x,z,yaw=0,parent=deskSpace,baseY=deskY){
+ const g=group(parent,x,baseY,z);g.rotation.y=yaw;
  const body=(x,y,z,sx,sy,sz)=>sphere(g,1,x,y,z,smiskiMaterial,sx,sy,sz);
  const limb=(a,b,r=.011)=>{
    const d=V(...b).sub(V(...a));const c=mesh(g,new T.CapsuleGeometry(r,Math.max(.001,d.length()-2*r),5,9),smiskiMaterial,...V(...a).add(V(...b)).multiplyScalar(.5).toArray());c.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());
@@ -784,6 +1037,19 @@ function smiski(kind,x,z,yaw=0){
    body(0,.053,-.008,.027,.037,.022);face(0,.107,-.005,.02,-.12);
    limb([-.015,.045,0],[-.029,.015,.024]);limb([.015,.045,0],[.029,.015,.024]);
    limb([-.024,.069,0],[-.031,.031,.013]);limb([.024,.069,0],[.031,.031,.013]);
+ }else if(kind==='skate'){
+   const boardMat=mat('#51864a',.78),wheelMat=mat('#3a4936',.72);
+   roundedBox(g,.15,.011,.065,.004,0,.026,0,boardMat);
+   for(const x of [-.047,.047]){box(g,.012,.007,.063,x,.017,0,metal);for(const z of [-.029,.029]){const w=cyl(g,.013,.013,.011,x,.012,z,wheelMat,12);w.rotation.x=Math.PI/2;}}
+   body(.005,.113,0,.028,.047,.025);face(-.005,.175,0,-.12,.06);
+   const cap=mat('#609451',.85);sphere(g,1,-.005,.196,-.002,cap,.039,.020,.036);const brim=roundedBox(g,.066,.009,.043,.004,-.005,.188,.033,cap);brim.rotation.x=-.12;
+   limb([-.009,.086,0],[-.023,.039,.006],.014);
+   limb([.016,.088,-.005],[.052,.063,-.011],.013);limb([.052,.063,-.011],[.062,.095,-.019],.012);
+   limb([-.014,.136,0],[-.065,.120,.005]);limb([.021,.137,0],[.071,.123,.017]);
+ }else if(kind==='carry'){
+   body(0,.078,0,.026,.046,.024);face(-.005,.136,0,-.20,-.07);
+   limb([-.011,.057,.009],[-.033,.015,.027],.013);limb([.014,.057,-.005],[.035,.024,-.024],.013);
+   limb([-.020,.108,0],[-.031,.163,.012],.012);limb([.020,.109,0],[.034,.166,.011],.012);
  }else if(kind==='peek'){
    body(0,.064,0,.026,.037,.022);face(.006,.115,0,-.23,.12);
    limb([-.016,.047,0],[-.026,.011,.010]);limb([.018,.047,0],[.026,.011,.010]);
@@ -799,15 +1065,26 @@ const recliningSmiski=smiski('lay',.33,-.91,.25);recliningSmiski.position.y=desk
 const pushingSmiski=smiski('push',soda.position.x-.148,soda.position.z,.02);
 const peekingSmiski=smiski('peek',1.84,-.77,-.43);
 peekingSmiski.scale.setScalar(.85);
+// Two tiny reference-inspired poses on the cabinet top.
+{
+ const top=caseBottom+caseH+.015;
+ const skateboarder=smiski('skate',-1.36,.205,.27,floorBookcase,top);skateboarder.scale.setScalar(.87);
+ const team=group(floorBookcase,.685,top,.214);team.rotation.y=-.10;team.scale.setScalar(.83);
+ smiski('carry',-.061,0,-.16,team,0);smiski('carry',.061,0,-.08,team,0);
+ const parcel=mat('#90ac51',.85);roundedBox(team,.255,.053,.084,.005,0,.192,.011,parcel);
+ const text=texture(128,32,(c,w,h)=>{c.fillStyle='#8fac52';c.fillRect(0,0,w,h);c.fillStyle='#47683e';c.textAlign='center';c.font='bold 22px monospace';c.fillText('SMISKI',64,23);});
+ plane(team,.246,.046,0,.192,.054,new T.MeshBasicMaterial({map:text}));
+}
+
 const pictures=[picture(2.70,2.85,.63,.46,0),picture(3.43,2.61,.56,.42,1),picture(2.89,2.24,.48,.62,2)];
 for(const k of Object.keys(mediaMeshes))contents[k]=group(k==='books'||k==='art'?scene:deskSpace);
-function discard(g){for(const m of [...g.children]){g.remove(m);m.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material?.userData?.owned){o.material.map?.dispose();o.material.dispose();}});}for(let i=clickable.length-1;i>=0;i--)if(clickable[i].userData.entry&&clickable[i].userData.media===g.userData.category)clickable.splice(i,1);}
+function discard(g){for(const m of [...g.children]){g.remove(m);m.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material?.userData?.owned){o.material.map?.dispose();o.material.dispose();}});}for(let i=clickable.length-1;i>=0;i--)if(clickable[i].userData.media===g.userData.category&&(clickable[i].userData.entry||clickable[i].userData.overflowMarker))clickable.splice(i,1);}
 const palette=['#4f6356','#ac7247','#344a60','#ae914f','#893f35','#60776c'];
 const cOf=(e,i)=>/^#[\da-f]{6}$/i.test(e.color)?e.color:palette[i%palette.length];
 function caseBox(parent,e,i,w,h,d){let g=group(parent);const color=cOf(e,i);box(g,w,h,d,0,0,0,mat(color));frontLabel(g,w*.94,h*.87,0,0,d/2+.002,e.title,color);return g;}
 function drawEntries(data){if(typeof clearHover==='function')clearHover();Object.assign(collections,data);paintStats(data);
   for(const k of Object.keys(mediaMeshes)){contents[k].userData.category=k;discard(contents[k]);mediaMeshes[k]=[];}
-  const books=data.books||[];let ranges=[books.slice(0,Math.ceil(books.length*.58)),books.slice(Math.ceil(books.length*.58))];
+  const books=data.books||[],wallBooks=books.slice(0,12);let ranges=[wallBooks.slice(0,Math.ceil(wallBooks.length*.58)),wallBooks.slice(Math.ceil(wallBooks.length*.58))];
   ranges.forEach((row,r)=>{
     const shelf=shelves[r],stack=row.filter((e,i)=>i%4===3).slice(0,5),upright=row.filter(e=>!stack.includes(e));
     const available=stack.length?1.94:2.48;const width=Math.min(.17,available/Math.max(1,upright.length));
@@ -826,13 +1103,24 @@ function drawEntries(data){if(typeof clearHover==='function')clearHover();Object
       frontLabel(g,.44,h*.81,0,0,.15,e.title,c);height+=h;mark(g,'books',e.id);mediaMeshes.books.push(g);
     });
   });
-  (data.music||[]).slice(0,16).forEach((e,i)=>{const g=caseBox(contents.music,e,i,.47,.043,.39);g.position.copy(rack.position).add(V(0,-.47+i*.064,.045));g.rotation.y=(i%3-1)*.014;mark(g,'music',e.id);mediaMeshes.music.push(g);});
-  const extras=(data.music||[]).slice(16,32);
+  // Additional logged books fill the new floor case; no invented titles are added.
+  const lowerBooks=books.slice(12,48);const shelfOrder=[6,7,4];
+  for(let j=0;j<shelfOrder.length;j++){
+    const row=lowerBooks.slice(j*12,j*12+12),cubby=floorCubby[shelfOrder[j]];const stacked=row.length>5&&j%2===1?row.slice(-3):[],standing=row.slice(0,row.length-stacked.length);
+    let offset=.052;const available=cubby.w-(stacked.length?.29:.085),width=Math.min(.107,available/Math.max(1,standing.length));
+    const make=(e,x,y,z,tilt=0)=>{const pos=floorBookcase.localToWorld(V(x,y,z)),g=group(contents.books,pos.x,pos.y,pos.z);g.rotation.y=-Math.PI/2;g.rotation.z=tilt;mark(g,'books',e.id);g.userData.floorShelf=true;mediaMeshes.books.push(g);return g;};
+    standing.forEach((e,i)=>{const h=Math.min(cubby.h-.037,.196+((j*17+i*13)%10)/100),d=.225+(i%3)*.02,w=width*.91,g=make(e,cubby.x+offset+width/2,cubby.y+h/2+.01,.145+(i%3)*.009,i%7===5?.045:0);offset+=width;const color=cOf(e,i+j);box(g,w,h,d,0,0,0,mat(color));box(g,w*.78,h*.9,d*.72,0,0,-.01,paper);const title=texture(80,250,(c,W,H)=>{c.fillStyle=color;c.fillRect(0,0,W,H);c.strokeStyle='#ead4a766';c.strokeRect(6,7,W-12,H-14);c.translate(W/2,14);c.rotate(Math.PI/2);c.fillStyle='#fff2d3';c.font='bold 19px Georgia';c.fillText(e.title.slice(0,23),0,5);});plane(g,w*.89,h*.95,0,0,d/2+.003,new T.MeshBasicMaterial({map:title}));});
+    let stackY=cubby.y+.014;stacked.forEach((e,i)=>{const h=.036+(i%3)*.009,g=make(e,cubby.x+cubby.w-.17+(i%2)*.012,stackY+h/2,.13);const color=cOf(e,i+j);box(g,.265,h,.25,0,0,0,mat(color));box(g,.24,h*.67,.22,0,0,-.007,paper);frontLabel(g,.25,h*.85,0,0,.128,e.title,color);stackY+=h;});
+  }
+  // Albums populate real slots only; empty trays remain visibly open.
+  for(const slot of rackSlots){slot.entry=null;slot.tray.rotation.x=slot.rest;}activeRackFlip=null;
+  (data.music||[]).slice(0,rackSlots.length).forEach((e,i)=>{const g=caseBox(contents.music,e,i,.275,.025,.285);box(g,.284,.008,.291,0,.012,0,mat('#b1b5b7',.26,.14));mark(g,'music',e.id);mediaMeshes.music.push(g);mountRackCase(rackSlots[i],g);});
+  const extras=(data.music||[]).slice(rackSlots.length, rackSlots.length+16);
   extras.forEach((e,i)=>{const g=caseBox(contents.music,e,i,.40,.032,.37),row=i%8,col=Math.floor(i/8);g.position.set(-1.99+col*.43+(row%3-1)*.017,deskY+.016+row*.032,-.64+(row%3-1)*.02);g.rotation.y=.18+(row%4-1.5)*.034;mark(g,'music',e.id);mediaMeshes.music.push(g);});
   // One grounded, inward-facing, uneven vertical stack per medium. All
   // remaining entries are available on their monitor rather than overflowing the desk.
   for(const k of ['movies','games']){
-    const entries=data[k]||[],film=k==='movies',max=film?30:20;
+    const entries=data[k]||[],film=k==='movies',max=film?10:8;
     let height=0;const x=film?-2.66:2.98,z=film?-1.23:-.99;
     entries.slice(0,max).forEach((e,i)=>{
       const h=.028+(i%4)*.003,w=film?.48:.43,d=film?.34:.31;
@@ -840,9 +1128,37 @@ function drawEntries(data){if(typeof clearHover==='function')clearHover();Object
       g.rotation.y=(film?Math.PI/4:-Math.PI/4)+(i*13%9-4)*.025; // front spine turns toward the seated viewer
       height+=h;mark(g,k,e.id);mediaMeshes[k].push(g);
     });
-    if(entries.length>max){const g=group(contents[k],x,deskY+height+.055,z+(film?-.10:0));g.rotation.y=film?Math.PI/4:-Math.PI/4;box(g,.30,.075,.065,0,0,0,dark);frontLabel(g,.27,.06,0,0,.035,'+'+(entries.length-max)+' more','#182c34');mark(g,k);}
+    // Overflow lives in its own floor cubbies rather than towering on the desk.
+    const bays=film?[5,2,3]:[0,1],capacity=18,overflow=entries.slice(max);
+    const plastic=film?charcoal:mat('#416c39',.46,.02);
+    for(let j=0;j<bays.length;j++){
+      const cubby=floorCubby[bays[j]],row=overflow.slice(j*capacity,(j+1)*capacity);
+      const stack=row.length>=6&&j%2===0?row.slice(-3):[],standing=row.slice(0,row.length-stack.length);
+      const h=film?.249:.224,depth=film?.18:.172,available=cubby.w-(stack.length?.32:.10),width=Math.min(.060,available/Math.max(1,standing.length));
+      const put=(e,xx,yy,zz,angle=0)=>{const g=group(floorBookcase,xx,yy,zz);g.rotation.z=angle;contents[k].attach(g);mark(g,k,e.id);g.userData.floorShelf=true;mediaMeshes[k].push(g);return g;};
+      standing.forEach((e,i)=>{
+        const w=width*.95,g=put(e,cubby.x+.055+i*width+w/2,cubby.y+h/2+.01,.21+(i%3)*.005,i%9===7?.027:0),color=cOf(e,i+j);
+        box(g,w,h,depth,0,0,0,plastic);
+        const spine=texture(64,300,(c,W,H)=>{c.fillStyle=color;c.fillRect(0,0,W,H);c.fillStyle=film?'#d5d3ca':'#668e48';c.fillRect(0,0,W,45);c.fillStyle=film?'#24282a':'#e9eed8';c.font='bold 13px sans-serif';c.textAlign='center';c.fillText(film?'DVD':'GAME',W/2,27);c.textAlign='left';c.translate(W/2,55);c.rotate(Math.PI/2);c.font='bold 19px sans-serif';c.fillStyle='#fff1da';c.fillText(e.title.slice(0,23),0,6);});
+        plane(g,w*.92,h*.94,0,0,depth/2+.002,new T.MeshBasicMaterial({map:spine}));
+      });
+      let stackH=0;stack.forEach((e,i)=>{const thickness=.038,g=put(e,cubby.x+cubby.w-.18+(i%2)*.013,cubby.y+.01+stackH+thickness/2,.20+(i%3)*.012);g.rotation.y+=.04*(i-1);box(g,.27,thickness,.22,0,0,0,plastic);frontLabel(g,.25,.032,0,0,.112,e.title,cOf(e,i+j));stackH+=thickness;});
+    }
+    if(overflow.length>bays.length*capacity){const cubby=floorCubby[bays[bays.length-1]],g=group(floorBookcase,cubby.x+cubby.w-.13,cubby.y+.042,.31);contents[k].attach(g);box(g,.20,.064,.024,0,0,0,dark);frontLabel(g,.18,.055,0,0,.014,'+'+(overflow.length-bays.length*capacity)+' more','#182c34');mark(g,k);g.userData.overflowMarker=true;}
   }
 
+}
+// Paint an Xbox-generation-inspired tile dashboard onto the physical screen.
+const gameScreenCovers=new Map();function gameScreenCover(e){if(!e?.cover)return null;let url;try{url=new URL(e.cover,location.href);if(!['http:','https:'].includes(url.protocol)||url.username||url.password)return null;}catch{return null;}if(!gameScreenCovers.has(url.href)){const im=new Image();im.crossOrigin='anonymous';gameScreenCovers.set(url.href,im);im.onload=()=>{if(screenSelections.games||screenSelections.movies)updateScreens(activeScreen||'games',collections[activeScreen]?.find(x=>x.id===screenSelections[activeScreen]?.entryId),collections[activeScreen]?.length||0);};im.src=url.href;}const im=gameScreenCovers.get(url.href);return im.complete&&im.naturalWidth?im:null;}
+function drawGameHome(c,w,h,list){const font=renderMode==='smooth'?'system-ui':'Pixelify, monospace';c.fillStyle='#101214';c.fillRect(0,0,w,h);c.fillStyle='#e7eae2';c.beginPath();c.arc(30,25,11,0,Math.PI*2);c.fill();c.fillStyle='#1d952a';c.font='bold 17px '+font;c.textAlign='center';c.fillText('×',30,31);c.textAlign='left';c.fillStyle='#fbfcf7';c.font='bold 19px '+font;c.fillText('Home',52,31);c.fillStyle='#7e8980';c.font='15px '+font;c.fillText('My games',120,31);c.textAlign='right';c.fillStyle='#e0e6df';c.fillText('Anthology',w-16,30);c.textAlign='left';
+ const x=16,y=52,gap=5,profileW=93,largeW=230,tileW=110,tileH=99;const solid=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h);};solid(x,y,profileW,211,'#188d29');c.fillStyle='#e2f4dd';c.font='bold 35px '+font;c.fillText('◈',x+12,y+45);c.font='bold 16px '+font;c.fillText('Anthology',x+10,y+158);c.font='13px '+font;c.fillText(list.length+' logged',x+10,y+184);solid(x,y+216,profileW,58,'#147f23');c.fillStyle='#fff';c.font='bold 15px '+font;c.fillText('+ Log game',x+6,y+251);
+ function tile(e,x,y,tw,th,feature=false){solid(x,y,tw,th,e?cOf(e,0):'#262c28');const im=gameScreenCover(e);if(im){const scale=Math.max(tw/im.naturalWidth,th/im.naturalHeight),iw=im.naturalWidth*scale,ih=im.naturalHeight*scale;c.save();c.beginPath();c.rect(x,y,tw,th);c.clip();c.drawImage(im,x+(tw-iw)/2,y+(th-ih)/2,iw,ih);c.restore();}else{c.fillStyle='#ffffff36';c.font='bold '+(feature?70:42)+'px '+font;c.textAlign='center';c.fillText(e?.title?.slice(0,1).toUpperCase()||'▣',x+tw/2,y+th/2+10);c.textAlign='left';}solid(x,y+th-29,tw,29,'#080c0cbb');c.fillStyle='#f6f8f2';c.font='bold '+(feature?16:11)+'px '+font;const title=e?.title||'Your game library';let shown=title;while(c.measureText(shown).width>tw-12&&shown.length>1)shown=shown.slice(0,-1);c.fillText(shown,x+6,y+th-11);}
+ tile(list[0],x+profileW+gap,y,largeW,211,true);const xx=x+profileW+gap+largeW+gap;for(let i=0;i<4;i++){const e=list[i+1],tx=xx+(i%2)*(tileW+gap),ty=y+Math.floor(i/2)*(tileH+gap);if(e)tile(e,tx,ty,tileW,tileH);else{solid(tx,ty,tileW,tileH,i===0?'#168d25':'#262c28');c.fillStyle='#e9f4e7';c.font='bold 14px '+font;c.fillText(i===0?'＋ Add game':i===1?'My games':i===2?'Library':'',tx+9,ty+tileH-15);}}
+ const rest=list.slice(5,8);for(let i=0;i<3;i++){const tx=x+profileW+gap+i*154;if(rest[i])tile(rest[i],tx,y+216,149,58);else{solid(tx,y+216,149,58,i===0?'#11791e':'#232726');c.fillStyle='#d3e7cf';c.font='13px '+font;c.fillText(i===0?'My collection':i===1?(list.length+' Games'):'',tx+10,y+249);}}
+}
+function drawFilmHome(c,w,h,list){const font=renderMode==='smooth'?'system-ui':'Pixelify, monospace';c.fillStyle='#171c23';c.fillRect(0,0,w,h);c.fillStyle='#101417';c.fillRect(0,0,w,68);for(let i=0;i<3;i++){c.fillStyle=['#ff9b3a','#57c94c','#38a5e4'][i];c.beginPath();c.arc(73+i*9,22,6,0,Math.PI*2);c.fill();}c.font='bold 19px '+font;c.fillStyle='#edf0ef';c.fillText('Anthology',105,29);c.font='11px '+font;c.fillStyle='#ccd5d9';['Films / TV','Reviews','Watchlist','Diary'].forEach((s,i)=>c.fillText(s,12+i*75,57));c.fillStyle='#48cd70';c.fillRect(8,65,70,3);c.fillStyle='#29323b';c.fillRect(10,79,280,29);c.font='bold 13px '+font;c.fillStyle='#e8eeed';c.fillText(list.length+' logged',18,98);
+ const latest=[...list].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||a.title.localeCompare(b.title)),rated=latest.filter(e=>e.rating!=null).sort((a,b)=>b.rating-a.rating);const cardW=87,cardH=126;function label(title,y){c.font='bold 15px '+font;c.fillStyle='#edf1ef';c.fillText(title,11,y);}function card(e,x,y){c.fillStyle=e?cOf(e,0):'#2b343b';c.fillRect(x,y,cardW,cardH);const im=gameScreenCover(e);if(im){const scale=Math.max(cardW/im.naturalWidth,cardH/im.naturalHeight),iw=im.naturalWidth*scale,ih=im.naturalHeight*scale;c.save();c.beginPath();c.rect(x,y,cardW,cardH);c.clip();c.drawImage(im,x+(cardW-iw)/2,y+(cardH-ih)/2,iw,ih);c.restore();}else{c.fillStyle='#ffffff33';c.fillRect(x+6,y+10,cardW-12,cardH-20);c.fillStyle='#e4e5dd';c.font='bold 13px '+font;c.textAlign='center';const words=(e?.title||'Poster').split(' ');let line='',row=0;words.forEach(word=>{const next=line?line+' '+word:word;if(c.measureText(next).width>cardW-10&&line){c.fillText(line,x+cardW/2,y+42+row++*15);line=word;}else line=next;});if(line)c.fillText(line.slice(0,18),x+cardW/2,y+42+row*15);c.textAlign='left';}c.fillStyle='#61cf7b';c.font='11px '+font;c.fillText(e?.rating==null?'—':'★'.repeat(Math.round(e.rating)),x+2,y+cardH+13);}
+ label('Recently logged',130);if(latest.length)latest.slice(0,3).forEach((e,i)=>card(e,12+i*96,141));else{c.font='13px '+font;c.fillStyle='#9ba9b0';c.fillText('Your film diary is empty.',14,164);}label('Highest rated',306);if(rated.length)rated.slice(0,3).forEach((e,i)=>card(e,12+i*96,317));else{c.font='13px '+font;c.fillStyle='#9ba9b0';c.fillText('No rated entries yet.',14,340);}c.fillStyle='#2d3944';c.fillRect(0,465,w,35);c.font='bold 14px '+font;c.fillStyle='#a9bdc9';c.fillText('▤ Films',13,487);c.fillText('◉ All',90,487);c.fillStyle='#55d36d';c.fillText('＋ Log',160,487);c.fillStyle='#a9bdc9';c.fillText('▣ Diary',230,487);
 }
 function updateScreens(category,entry,count){activeScreen=category;
   if(category){screenSelections[category]={entryId:entry?.id};}else{delete screenSelections.games;delete screenSelections.movies;}
@@ -851,6 +1167,7 @@ function updateScreens(category,entry,count){activeScreen=category;
     const list=collections[category]||[],entry=list.find(e=>e.id===screenSelections[category]?.entryId)||list[0],count=list.length;
     info.material.map?.dispose();info.material.map=null;info.material.color.set(active?'#ffffff':'#142327');
     if(active){const isFilm=category==='movies';info.material.map=texture(isFilm?300:600,isFilm?500:338,(c,w,h)=>{
+      if(!isFilm){drawGameHome(c,w,h,list);return;}drawFilmHome(c,w,h,list);return;
       c.fillStyle='#071c26';c.fillRect(0,0,w,h);c.fillStyle='#ff9a4c';c.fillRect(0,0,w,5);c.fillStyle='#f8e0b5';c.font='bold 17px monospace';c.fillText(isFilm?'FILM / TV':'GAME LIBRARY',18,31);c.fillStyle='#8aafa8';c.font='13px monospace';c.fillText(count+' LOGGED',18,50);
       if(isFilm){list.slice(0,11).forEach((e,i)=>{c.fillStyle=e.id===entry?.id?'#38565b':'#142d36';c.fillRect(12,65+i*36,w-24,30);c.fillStyle=cOf(e,i);c.fillRect(18,70+i*36,19,20);c.fillStyle='#ffe6c3';c.font='bold 11px sans-serif';c.fillText(e.title.slice(0,27),44,84+i*36);c.fillStyle='#e8ae6e';c.fillText(e.rating==null?'—':e.rating+'★',w-46,84+i*36);});}
       else{c.fillStyle=cOf(entry||{},0);c.fillRect(20,72,150,230);c.fillStyle='#fff2cf';c.font='bold 22px Georgia';c.fillText((entry?.title||'Your game library').slice(0,23),195,118);c.font='15px monospace';c.fillText((entry?.creator||'Choose a game').slice(0,30),195,148);c.fillStyle='#ffa64b';c.fillText(entry?.rating==null?'UNRATED':entry.rating+'/5  ★',195,178);c.strokeStyle='#658b86';c.strokeRect(195,204,170,36);c.font='13px sans-serif';c.fillText('VIEW COLLECTION',209,226);}
@@ -862,7 +1179,7 @@ function updateScreens(category,entry,count){activeScreen=category;
 // When a book is selected, a physical two-page prop comes forward onto the desk.
 function popProp(category,entry){
   if(selectedProp){selectedProp.removeFromParent();selectedProp=null;}if(!['books','music'].includes(category))return;
-  const item=entry||{title:category==='books'?'Your book':'Your CD',creator:'',color:'#17616d'};
+  const item=entry||{title:category==='books'?'Your book':'Your CD',creator:'',color:'#17616d'};if(category==='music')triggerRackFlip(entry);
   selectedProp=group(deskSpace);propProgress=0;
   const width=category==='books'?.28:.27,depth=category==='books'?.37:.30;
   const left=group(selectedProp,-width/2,0,0),right=group(selectedProp,width/2,0,0);
@@ -887,7 +1204,7 @@ function popProp(category,entry){
 function zoomObject(category,entry){
   leaveHome();clearTimeout(focusTimer);clearTimeout(focusFollow);monitorFocus=null;monitorInterface.hidden=true;monitorInterface.classList.remove('ready');
   objectFocus=category;objectInterface.hidden=false;objectInterface.classList.remove('ready');
-  const pair=targets[category];goalPos=pair[0].clone();goalLook=pair[1].clone();goalUp=V(0,1,0);
+  const located=mediaMeshes[category]?.find(m=>m.userData.entry===entry?.id);const pair=category==='books'&&located?.userData.floorShelf?[V(2.3,1.55,1.45),located.getWorldPosition(V(0,0,0))]:targets[category];goalPos=pair[0].clone();goalLook=pair[1].clone();goalUp=V(0,1,0);
   popProp(category,entry);
   const continueZoom=()=>{const width=category==='books'?.56:.54,depth=category==='books'?.37:.30;const f=Math.tan(goalFov*Math.PI/360);const height=Math.max(depth,width/cam.aspect)/(2*f*.85);
     const end=selectedProp.userData.end;goalPos=deskWorld(V(end.x,end.y+.029+height,end.z+.001));goalLook=deskWorld(V(end.x,end.y+.029,end.z));goalUp=V(0,0,-1);
@@ -906,6 +1223,12 @@ function alignObject(){
   objectInterface.classList.toggle('ready',propProgress>.94&&cam.position.distanceTo(goalPos)<.07&&look.distanceTo(goalLook)<.04&&cam.up.distanceTo(goalUp)<.08);
 }
 const targets={books:[V(-1.63,2.66,1.75),V(-1.70,2.58,-1.72)],music:[V(-2.0,1.65,1.12),V(-2.03,1.48,-1.10)].map(deskWorld),movies:[V(.75,1.98,2.05),V(1.55,1.98,-1.08)].map(deskWorld),games:[V(.04,2.10,2.08),V(-.20,1.90,-1.18)].map(deskWorld),art:[V(-1.94,2.90,1.45),V(-1.94,2.90,-2.0)]};
+function focusTravel(){
+ leaveHome();clearTimeout(focusTimer);clearTimeout(focusFollow);goalUp=V(0,1,0);
+ const fit=Math.max(mapH,mapW/cam.aspect)/(2*Math.tan(goalFov*Math.PI/360)*.81);
+ mapBoard.updateWorldMatrix(true,false);goalPos=mapBoard.localToWorld(V(0,0,fit+.1));goalLook=mapBoard.localToWorld(V(0,0,.052));
+ focusTimer=setTimeout(()=>window.Anthology.openTravel(),motion?0:620);
+}
 function focusNote(kind,action){
  leaveHome();clearTimeout(focusTimer);clearTimeout(focusFollow);const item=kind==='stats'?statsNote:queueNotes[kind]?.g||notebook;const p=item.position;
  goalUp=V(0,1,0);goalPos=deskWorld(V(p.x,1.80,1.28));goalLook=deskWorld(V(p.x,1.0,p.z));
@@ -963,7 +1286,7 @@ function dragMove(ev){
     renderer.domElement.style.cursor='grabbing';
   }
   const scale=1.15/Math.max(350,Math.min(room.clientWidth,room.clientHeight));
-  viewYaw=T.MathUtils.clamp(dragState.yaw+dx*scale,-.91,.99);
+  viewYaw=T.MathUtils.clamp(dragState.yaw+dx*scale,-1.13,.99);
   viewPitch=T.MathUtils.clamp(dragState.pitch-dy*scale,-.25,.25);
   setHomeFraming();return true;
 }
@@ -977,7 +1300,7 @@ function endDrag(ev){
 renderer.domElement.addEventListener('pointercancel',endDrag);
 renderer.domElement.addEventListener('lostpointercapture',endDrag);
 renderer.domElement.addEventListener('keydown',ev=>{if(fullViewport&&homeActive&&ev.key==='Home'){ev.preventDefault();resetView();}});
-renderer.domElement.addEventListener('pointerup',ev=>{if(endDrag(ev))return;clearHover();const rect=renderer.domElement.getBoundingClientRect();ray.setFromCamera(new T.Vector2((ev.clientX-rect.left)/rect.width*2-1,-(ev.clientY-rect.top)/rect.height*2+1),cam);const hits=ray.intersectObjects(clickable,true);for(const h of hits){let o=h.object;while(o&&!o.userData.media&&!o.userData.action)o=o.parent;if(!o)continue;if(o.userData.action==='lamp'){window.Anthology.toggleLamp();return;}if(o.userData.action==='barlight'){switchBar();return;}if(o.userData.action==='log'){window.Anthology.openLog();return;}if(o.userData.action==='queue'){window.Anthology.openQueue(o.userData.queue);return;}if(o.userData.action==='stats'){window.Anthology.openStats();return;}if(o.userData.action==='photo'){leaveHome();const p=pictures[o.userData.photo].position;goalPos=V(p.x,p.y,.15);goalLook=p.clone();setTimeout(()=>window.Anthology.openPhoto(o.userData.photo),motion?0:580);return;}window.Anthology.selectObject(o.userData.media,o.userData.entry);return;}});
+renderer.domElement.addEventListener('pointerup',ev=>{if(endDrag(ev))return;clearHover();const rect=renderer.domElement.getBoundingClientRect();ray.setFromCamera(new T.Vector2((ev.clientX-rect.left)/rect.width*2-1,-(ev.clientY-rect.top)/rect.height*2+1),cam);const hits=ray.intersectObjects(clickable,true);for(const h of hits){let o=h.object;while(o&&!o.userData.media&&!o.userData.action)o=o.parent;if(!o)continue;if(o.userData.action==='lamp'){window.Anthology.toggleLamp();return;}if(o.userData.action==='barlight'){switchBar();return;}if(o.userData.action==='bubblelamp'){setBubbleOn(!bubbleOn);return;}if(o.userData.action==='log'){window.Anthology.openLog();return;}if(o.userData.action==='queue'){window.Anthology.openQueue(o.userData.queue);return;}if(o.userData.action==='stats'){window.Anthology.openStats();return;}if(o.userData.action==='travel'){focusTravel();return;}if(o.userData.action==='photo'){leaveHome();if(o.userData.photoFace){const face=o.userData.photoFace,y=o.userData.photoCenter;goalPos=face.localToWorld(V(0,y,.88));goalLook=face.localToWorld(V(0,y,.03));goalUp=V(0,1,0);}else{const p=pictures[o.userData.photo].position;goalPos=V(p.x,p.y,.15);goalLook=p.clone();}setTimeout(()=>window.Anthology.openPhoto(o.userData.photo),motion?0:580);return;}window.Anthology.selectObject(o.userData.media,o.userData.entry);return;}});
 let hovered=null,hoverMaterials=[];
 const mediaHint=document.createElement('div');mediaHint.className='media-hint';mediaHint.hidden=true;room.append(mediaHint);
 const names={books:'Bookshelf',movies:'Film / TV',music:'CD collection',games:'Game library',art:'Art collection'};
@@ -994,7 +1317,7 @@ function applyHover(target){
     o.material=clone;hoverMaterials.push([o,original,clone]);
   });
   const data=target.userData,k=data.media,entry=collections[k]?.find(e=>e.id===data.entry);
-  mediaHint.textContent=(entry?.title||names[k]||(data.action==='photo'?'Wall memory':data.action==='log'?'Log an entry':data.action==='stats'?'Collection stats':data.action==='queue'?queueNotes[data.queue]?.label:data.action==='barlight'?(barOn?'Turn off':'Turn on'):(lightOn?'Turn off':'Turn on')))+'  ›';
+  mediaHint.textContent=(entry?.title||names[k]||(data.action==='travel'?'Travel map':data.action==='photo'?'Wall memory':data.action==='log'?'Log an entry':data.action==='stats'?'Collection stats':data.action==='queue'?queueNotes[data.queue]?.label:data.action==='barlight'?(barOn?'Turn off':'Turn on'):data.action==='bubblelamp'?(bubbleOn?'Turn off':'Turn on'):(lightOn?'Turn off':'Turn on')))+'  ›';
   mediaHint.hidden=false;renderer.domElement.style.cursor='pointer';
 }
 renderer.domElement.addEventListener('pointermove',ev=>{
@@ -1016,14 +1339,14 @@ toggle.onclick=()=>{
   document.body.classList.toggle('mode-32',renderMode==='32');
   renderer.domElement.classList.toggle('pixel',renderMode!=='smooth');
   toggle.textContent=renderMode==='16'?'▦ 16-bit on':renderMode==='32'?'▦ 32-bit on':'▦ Smooth 3D';
-  toggle.setAttribute('aria-pressed',String(renderMode!=='smooth'));refreshWallTextures();resize();window.Anthology.refreshPhoto?.();
+  toggle.setAttribute('aria-pressed',String(renderMode!=='smooth'));refreshWallTextures();drawTravelBoard(boardPins,true);if(activeScreen)updateScreens(activeScreen,collections[activeScreen]?.find(e=>e.id===screenSelections[activeScreen]?.entryId),collections[activeScreen]?.length||0);resize();window.Anthology.refreshPhoto?.();
 };
 const clock=new T.Clock();
 renderer.setAnimationLoop(()=>{const dt=Math.min(.05,clock.getDelta()),t=motion?1:1-Math.exp(-dt*7);cam.position.lerp(goalPos,t);if(Math.abs(cam.fov-goalFov)>.01){cam.fov+=t*(goalFov-cam.fov);cam.updateProjectionMatrix();}look.lerp(goalLook,t);cam.up.lerp(goalUp,t).normalize();cam.lookAt(look);
   const now=!room.classList.contains('is-dark');if(now!==lightOn){lightOn=now;dogBounce.intensity=now?1.25:.18;taskLight.intensity=now?42:0;lampWash.intensity=now?11:0;glowing.color.set(now?'#ffd28a':'#453b2f');orangeShell.emissiveIntensity=now?.46:0;}
   if(selectedProp){propProgress=Math.min(1,propProgress+dt*1.65);let t=motion?1:propProgress*propProgress*(3-2*propProgress);selectedProp.position.lerpVectors(selectedProp.userData.start,selectedProp.userData.end,t);selectedProp.position.y+=Math.sin(t*Math.PI)*.48;if(bookOpen){bookOpen.left.rotation.z=(1-t)*1.35;bookOpen.right.rotation.z=-(1-t)*1.35;}}
-  animateSteam(clock.elapsedTime);animateCity(clock.elapsedTime);deskDog.update(clock.elapsedTime);renderer.render(scene,cam);alignMonitor();alignObject();
+  animateRackFlip(dt);animateSteam(clock.elapsedTime);animateCity(clock.elapsedTime);deskDog.update(clock.elapsedTime);renderer.render(scene,cam);alignMonitor();alignObject();
 });
-window.AnthologyRoom={render(data){old.render(data);drawEntries(data);if(activeScreen)updateScreens(activeScreen,collections[activeScreen]?.find(e=>e.id===screenSelections[activeScreen]?.entryId),collections[activeScreen]?.length||0);},screen(category,entry,count){old.screen(category,entry,count);updateScreens(category,entry,count);},queues:drawQueues,allLights:toggleAllLights,focus,focusNote,zoomMonitor,zoomObject,home:returnHome,clearSelection(){if(selectedProp){selectedProp.removeFromParent();selectedProp=null;bookOpen=null;}},select(category,entry){if((category==='books'||category==='music')&&entry)popProp(category,entry);}};
+window.AnthologyRoom={render(data){old.render(data);drawEntries(data);if(activeScreen)updateScreens(activeScreen,collections[activeScreen]?.find(e=>e.id===screenSelections[activeScreen]?.entryId),collections[activeScreen]?.length||0);},screen(category,entry,count){old.screen(category,entry,count);updateScreens(category,entry,count);},queues:drawQueues,travel:drawTravelBoard,focusTravel,allLights:toggleAllLights,focus,focusNote,zoomMonitor,zoomObject,home:returnHome,clearSelection(){if(selectedProp){selectedProp.removeFromParent();selectedProp=null;bookOpen=null;}},select(category,entry){if((category==='books'||category==='music')&&entry)popProp(category,entry);}};
 window.Anthology.refresh();
 }

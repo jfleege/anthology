@@ -18,6 +18,7 @@ globalThis.fetch=async(url,options={})=>{
   if(url===env.CF_ACCESS_TEAM_DOMAIN+'/cdn-cgi/access/certs')return Response.json({keys:[jwk]});
   assert.ok(String(url).startsWith('https://api.github.com/repos/owner/private-test'));
   if(String(url).endsWith('/private-test'))return Response.json({private:true});
+  if(/\/assets\/memories\/memory-[1-5]\.jpg$/.test(String(url)))return new Response(new Uint8Array([255,216,255,217]));
   if(String(url).endsWith('/collection.json')){
     if(options.method==='PUT'){
       const body=JSON.parse(options.body);
@@ -70,4 +71,27 @@ test('diagnostic reports only error codes and accepts valid signed browser cooki
   assert.equal(await authResult(r,{...env,CF_ACCESS_AUD:''},{}),'MISSING_CONFIGURATION');
   const body=await (await worker.fetch(await make('/',{},'other@example.com'),env,{})).json();
   assert.deepEqual(body,{error:'Private Anthology: sign-in or configuration required.',diagnostic:'EMAIL_MISMATCH'});
+});
+
+test('travel pins validate, survive unrelated media writes, sync and delete with private collection',async()=>{
+  const pin={id:'trip-1',title:'Chicago, Illinois, United States',lat:41.8781,lon:-87.6298,date:'2027-01-01'};
+  const legacy=applyDelta(empty,{travelAdd:[pin]});assert.deepEqual(legacy.travel,[pin]);
+  assert.deepEqual(applyDelta(legacy,{entries:[book]}).travel,[pin]);
+  for(const bad of [{...pin,lat:91},{...pin,lon:-181},{...pin,id:'../bad'},{...pin,title:''}])assert.throws(()=>applyDelta(empty,{travelAdd:[bad]}));
+  const post=async delta=>worker.fetch(await make('/api/collection',{method:'POST',headers:{Origin:'https://room.example','Content-Type':'application/json'},body:JSON.stringify(delta)}),env,{});
+  conflict=true;const saved=await post({travelAdd:[pin]});assert.equal(saved.status,200);const body=await saved.json();
+  assert.deepEqual(body.travel,[pin]);assert.equal(body.entries[0].id,book.id);assert.ok(body.planned.some(p=>p.id==='q-concurrent'));
+  const synced=await worker.fetch(await make('/api/collection'),env,{});assert.deepEqual((await synced.json()).travel,[pin]);
+  const removed=await post({travelRemove:[pin.id]});assert.deepEqual((await removed.json()).travel,[]);assert.equal(state.entries[0].id,book.id);
+});
+
+test('new shelf photos require owner authentication and remain private',async()=>{
+  for(const i of [4,5]){
+    const path='/assets/memories/memory-'+i+'.jpg';
+    assert.equal((await worker.fetch(new Request('https://room.example'+path),env,{})).status,403);
+    const r=await worker.fetch(await make(path),env,{});
+    assert.equal(r.status,200);assert.equal(r.headers.get('Content-Type'),'image/jpeg');
+    assert.match(r.headers.get('Cache-Control'),/^private/);
+    assert.deepEqual([...new Uint8Array(await r.arrayBuffer())],[255,216,255,217]);
+  }
 });
