@@ -4,3 +4,9 @@ __pycache__/
 
 # Personal wall photos are local-only, never published automatically.
 assets/memories/
+
+# Cloud deployment build output and local credentials
+.cloud-assets/
+.wrangler/
+.dev.vars*
+.env*

@@ -49,3 +49,34 @@ The same page works on GitHub Pages or `python3 -m http.server 8000` without any
 - `style.css`: responsive styling, animations, reduced motion.
 - `serve.py`: opt-in local write API.
 - `scripts/update_indexes.py`: static manifest generation.
+
+### Private phone and desktop sync (Cloudflare Workers, free plan)
+
+Local development still uses the Python server. Hosted mode uses the same room,
+with an authenticated Worker and a separate **private** GitHub data repository.
+Build command: `node scripts/build-cloud.mjs`. Deploy command: `npx wrangler deploy`.
+Connect the site repository's main branch, disable preview builds, and protect
+**all traffic** using Cloudflare Access with an exact email policy.
+
+Set the following Worker runtime variables in the Cloudflare dashboard (not in
+Git, and not build variables):
+- `OWNER_EMAIL`: exactly the email permitted by the Access policy.
+- `CF_ACCESS_TEAM_DOMAIN`: the HTTPS Cloudflare Access team domain
+  (for example `https://your-team.cloudflareaccess.com`).
+- `CF_ACCESS_AUD`: the Access application's audience tag.
+- `GITHUB_REPO`: the private repository's owner/name, e.g. `jfleege/anthology-data`.
+- `GITHUB_TOKEN`: **encrypted secret**, a fine-grained GitHub token scoped only
+  to the private data repository (Contents read/write). Never paste it in chat
+  or put it in browser code, a commit, build logs, or a plaintext setting.
+
+Initialize the private repository (e.g. with README) before first use.
+The Worker denies all requests without a valid signed Cloudflare Access token
+from the configured team and audience, with the exact owner email. GitHub must
+confirm each save before the UI reports success. Concurrent edits use GitHub's
+file SHA to retry safely. Export from the local room and import once into the
+private hosted room to migrate your entries and lists; no demo entries are saved.
+Personal photo paths `assets/memories/memory-[1-3].jpg` are read only from the
+private data repository if you explicitly upload them there. They are excluded
+from the public site's build and commits. The GitHub token stays server-side.
+
+Run `node --test cloud/worker.test.mjs` for mock authentication and storage tests.
