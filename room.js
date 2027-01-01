@@ -38,10 +38,72 @@
   const abstract = `<rect width="100" height="100" fill="#243f49"/><path d="M0 70L100 39V100H0Z" fill="#a14e32"/><path d="M0 86L100 60V100H0Z" fill="#d79950"/><circle cx="65" cy="24" r="9" fill="#e2c294"/>`;
   // Three hand-drawn personal-photo interpretations: only simplified vector shapes,
   // no original source photo, facial detail, metadata, or identifying text is stored.
-  const portraitPerson = (x,y,scale,coat,hair,skin,style='') => `<g transform="translate(${x} ${y}) scale(${scale})"><path d="M-13 15Q-15 4 0 1Q15 4 13 15L19 47H-19Z" fill="${coat}"/>${style.includes('hood')?`<path d="M-12 3q-5-23 12-25q17 2 12 25l-7 8H-5Z" fill="${coat}" stroke="#222b31" stroke-width=".8"/>`:`<path d="M-12-3q-4-20 12-20q16 0 12 20l3 7H-15z" fill="${hair}"/>`}<ellipse cy="-7" rx="9.5" ry="12.5" fill="${skin}"/><path d="M-9-12Q-8-21 1-21Q10-21 10-11Q4-17-8-12" fill="${hair}"/>${style.includes('cap')?`<path d="M-12-12q0-15 12-15t13 15l8 4-33-1Z" fill="#222727"/><path d="M-4-18h9" stroke="#b3a05d" stroke-width="1.5"/>`:''}${style.includes('glasses')?`<g fill="none" stroke="#373a3c" stroke-width="1.2"><rect x="-9" y="-10" width="8" height="5" rx="1.5"/><rect x="1" y="-10" width="8" height="5" rx="1.5"/><path d="M-1-8h2"/></g>`:`<circle cx="-3.5" cy="-8" r=".9" fill="#4f403a"/><circle cx="3.5" cy="-8" r=".9" fill="#4f403a"/>`}<path d="M-3-2q3 4 6 0" fill="none" stroke="#a76f5c" stroke-width="1.1"/><path d="M0 17v23" stroke="#ffffff20" stroke-width=".8"/></g>`;
-  const beachMemory = `<rect width="100" height="100" fill="#eaba86"/><rect y="31" width="100" height="69" fill="#90a4a5"/><path d="M0 47Q25 58 45 40T100 34V100H0Z" fill="#e3c7a4"/><path d="M0 47Q22 44 37 42T100 30" fill="none" stroke="#e8d5b5" stroke-width="2"/><circle cx="35" cy="24" r="8" fill="#fff0b7"/><path d="M0 34q12-7 30-2t30-5l40-7v9L0 39Z" fill="#4f5e57"/><path d="M66 37q20-2 34-2M64 42l35-3M56 48l42-4" stroke="#d0c2a7" stroke-width="1"/>${portraitPerson(38,60,1.42,'#252a2a','#785c48','#d9ab92','cap glasses')}${portraitPerson(69,70,1.35,'#c68fae','#a86848','#edbca2','')}`;
-  const cliffsMemory = `<rect width="100" height="100" fill="#aabdc3"/><path d="M0 42L24 39 52 43 73 48 100 50V78H0Z" fill="#6a7d7a"/><path d="M0 48L21 51 27 71 45 74 49 55 68 56 74 72 100 59V100H0Z" fill="#50636a"/><path d="M73 74l27-9v35H0V90Z" fill="#92b1b7"/><path d="M75 80l25-6M82 89l18-3" stroke="#dce3d9" stroke-width="2"/><path d="M0 72L100 77V100H0Z" fill="#625e51"/>${portraitPerson(14,72,.79,'#c7a93b','#302c2c','#dfb095','hood glasses')}${portraitPerson(35,70,.86,'#2f3638','#29282c','#d1a58d','hood')}${portraitPerson(57,67,.92,'#d44f39','#4c3430','#ddac95','hood glasses')}${portraitPerson(81,73,.85,'#29383d','#51473e','#c68f78','hood glasses')}`;
-  const friendsMemory = `<rect width="100" height="100" fill="#5b3b49"/><path d="M0 0H100L81 31H17Z" fill="#5a4d85"/><path d="M0 0l35 31M20 0l24 31M75 0L57 31M100 0L71 31" stroke="#b28ea0" stroke-opacity=".45" stroke-width="2"/><path d="M0 18h100" stroke="#d6b7a0" stroke-width=".8"/>${Array.from({length:12},(_,i)=>`<path d="M${i*9} 18h8l-4 10Z" fill="${['#d9ba9e','#a35d58','#536890','#d5cdc0'][i%4]}"/>`).join('')}<circle cx="53" cy="23" r="8" fill="#a7a0b8"/><path d="M45 23h16M53 15v16" stroke="#6a647e" stroke-width="1"/><rect x="2" y="28" width="10" height="15" rx="4" fill="#e7ae69"/><rect x="88" y="29" width="10" height="15" rx="4" fill="#e7ae69"/>${portraitPerson(36,54,.62,'#27373c','#302631','#dcaf97','glasses')}${portraitPerson(56,50,.61,'#59484a','#75533d','#dfad98','')}${portraitPerson(75,49,.62,'#77765a','#443a30','#d4a088','')}${portraitPerson(16,72,.78,'#72604c','#b18059','#e3b79e','')}${portraitPerson(32,77,.69,'#626b61','#a78b71','#e5b69d','')}${portraitPerson(51,78,.72,'#54796b','#72523e','#dfab8a','cap')}${portraitPerson(68,78,.68,'#515b4e','#77766b','#c79475','')}${portraitPerson(87,67,.73,'#29384a','#4b3e35','#daad94','glasses')}`;
+  // Hand-built, shaded 16-bit memories. Composition and clothing are drawn
+  // from the user's references but these are not copies of private photo bytes.
+  function shade(hex,f){
+    return '#'+[1,3,5].map(i=>Math.max(0,Math.min(255,Math.round(parseInt(hex.slice(i,i+2),16)*f))).toString(16).padStart(2,'0')).join('');
+  }
+  const portraitPerson=(x,y,scale,coat,hair,skin,style='')=>{
+    const shadow=shade(skin,.77),lit=shade(skin,1.11),coatDark=shade(coat,.72),coatLight=shade(coat,1.18),hairLight=shade(hair,1.43);
+    const hood=style.includes('hood'),cap=style.includes('cap'),curly=style.includes('curly'),glasses=style.includes('glasses'),beard=style.includes('beard'),stripe=style.includes('stripe');
+    const hairShape=curly?`<path d="M-11 1Q-19-7-14-17Q-18-25-8-25Q-3-30 3-25Q14-27 15-18Q20-10 14 2L11 11H-13Z" fill="${hair}"/>
+      ${Array.from({length:11},(_,i)=>{const a=i*2.4;return `<circle cx="${(Math.cos(a)*11).toFixed(1)}" cy="${(-12+Math.sin(a)*12).toFixed(1)}" r="${3+i%3}" fill="${i%3?hair:hairLight}" opacity=".85"/>`;}).join('')}`:`<path d="M-11 2Q-14-8-13-14Q-12-24-2-24Q9-25 13-15Q15-10 10-3L7 4-10 5Z" fill="${hair}"/>`;
+    return `<g transform="translate(${x} ${y}) scale(${scale})">
+      <path d="M-21 49L-19 22Q-18 10-11 7L-6 3H6L13 7Q22 10 22 23L24 49Z" fill="${coatDark}"/>
+      <path d="M-20 39L-17 18Q-13 11-8 10L-5 7H5L9 10Q15 11 17 18L19 49H-17Z" fill="${coat}"/>
+      <path d="M-16 15l-2 16 4 13M13 14l5 12-2 17" fill="none" stroke="${coatLight}" stroke-width="1.2" opacity=".7"/>
+      ${stripe?Array.from({length:8},(_,i)=>`<path d="M-17 ${15+i*4}Q0 ${13+i*4} 18 ${16+i*4}" fill="none" stroke="#c2b3a2" stroke-width="1.6"/>`).join(''):''}
+      <path d="M-5 -1L-5 8Q0 13 6 7L5-3Z" fill="${shadow}"/><path d="M-4 3v4Q0 10 4 7V2Z" fill="${skin}"/>
+      <path d="M-9 8l5 4h8l5-4" fill="none" stroke="${coatLight}" stroke-width="1.4"/>
+      ${hood?`<path d="M-13 6Q-21-1-16-17Q-13-28 0-27Q13-28 16-17Q21-1 12 8L6 11 10-2Q13-17 1-20Q-12-18-11-3L-6 10Z" fill="${coatDark}"/><path d="M-14-13Q-12-25 0-25Q13-24 15-13" stroke="${coatLight}" stroke-width="1.2" fill="none"/>`:hairShape}
+      <path d="M-9-14Q-7-21 1-21Q9-20 10-12L10-5Q9 1 4 5Q0 8-5 5Q-10 1-11-6Z" fill="${shadow}"/>
+      <path d="M-8-15Q-5-20 1-20Q8-18 8-12L8-5Q7 0 3 4Q-1 6-5 3Q-8 0-9-6Z" fill="${skin}"/>
+      <path d="M-7-13Q-4-18 1-18L5-15-1-14Z" fill="${lit}"/>
+      <path d="M-9-7Q-13-10-12-4Q-11 0-9-1M9-7Q12-9 12-4Q11 0 9-1" fill="${shadow}"/>
+      ${cap?`<path d="M-12-12Q-14-26-1-27Q13-27 14-14L18-10Q8-7-13-10Z" fill="#22292b"/><path d="M-12-15q10-4 25 0" stroke="#414647" stroke-width="2" fill="none"/><path d="M-7-20l13-1M-5-22l9-1" stroke="#b8a354" stroke-width="1.3"/>`:`<path d="M-10-13Q-12-22-3-25Q8-26 12-15L9-12 4-17 1-15-4-18-8-13Z" fill="${hair}"/><path d="M-8-20q6-6 13 0M-2-23l6 4" stroke="${hairLight}" stroke-width="1" fill="none"/>`}
+      <path d="M-7-11l4-1M3-12l4 1" stroke="${hair}" stroke-width="1.05" fill="none"/>
+      <path d="M-7-9Q-5-11-3-9L-4-8H-6ZM3-9Q5-11 7-9L6-8H4Z" fill="#d9c7ae"/>
+      <rect x="-5.4" y="-9.5" width="1.7" height="1.7" fill="#55473c"/><rect x="4.1" y="-9.5" width="1.7" height="1.7" fill="#55473c"/>
+      <path d="M0-9l-1.6 4 2 .7" stroke="${shadow}" stroke-width=".9" fill="none"/>
+      <path d="M-5-3Q0 0 5-3Q4 1 0 2Q-4 1-5-3Z" fill="#874f4b"/><path d="M-3.5-2.6Q0-1.2 3.8-2.5L2.2-.8H-2.2Z" fill="#e9d9b9"/>
+      ${beard?`<path d="M-8-3l3 2 4 4 4-1 5-5-1 6-4 4H-3L-7 3Z" fill="#756a5c" opacity=".8"/><path d="M-4-2Q0 0 4-2" stroke="#e0c0ab" stroke-width=".6" fill="none"/>`:''}
+      ${glasses?`<g fill="#8da4a8" fill-opacity=".19" stroke="#333638" stroke-width=".9"><rect x="-10" y="-11" width="9" height="6.5" rx="1.3"/><rect x="1" y="-11" width="9" height="6.5" rx="1.3"/><path d="M-1-9h2"/></g><path d="M-9-10h5M2-10h5" stroke="#b6cfbc" stroke-width=".8" opacity=".8"/>`:''}
+      <path d="M0 13l0 33" stroke="${coatDark}" stroke-width=".9" opacity=".9"/>
+    </g>`;
+  };
+  const beachMemory=`<defs><linearGradient id="sunset" x2="0" y2="1"><stop stop-color="#f1d8a6"/><stop offset=".6" stop-color="#edb173"/><stop offset="1" stop-color="#d4805b"/></linearGradient><linearGradient id="beachsea" x2=".2" y2="1"><stop stop-color="#d4b695"/><stop offset="1" stop-color="#526e76"/></linearGradient></defs>
+    <rect width="100" height="100" fill="url(#sunset)"/><path d="M0 9Q11 6 24 12T47 9Q33 16 0 15Z M45 18q13-6 31-4t24 3v5q-28-2-55 1Z M0 23q11-2 20 2l11-3 6 4L0 29Z" fill="#b7aaa0" opacity=".63"/><circle cx="34" cy="20" r="6.5" fill="#fff0ac"/><path d="M0 25l5-1 5 2 4-3 7 2 7-2 12 2 8-3 8 2 20-7 12 1 12-3v14H0Z" fill="#536257"/>
+    <path d="M0 32L100 22V100H0Z" fill="url(#beachsea)"/><path d="M0 37L19 34Q32 43 18 55Q11 67 47 81L72 100H0Z" fill="#d3c6b4"/><path d="M0 43Q32 34 22 51Q10 62 40 76" stroke="#eee0c3" stroke-width="1.1" fill="none"/>
+    ${Array.from({length:34},(_,i)=>{let y=33+i*1.55,x=(i*17)%42+27;return `<path d="M${x} ${y}h${22+i%13}" stroke="${i%3?'#819797':'#e3c4a0'}" stroke-opacity=".65" stroke-width=".34"/>`;}).join('')}
+    <path d="M30 31l8 33 15 13-20-1-10-13z" fill="#e5b77f" opacity=".32"/>
+    ${portraitPerson(37,59,1.48,'#242d2e','#725748','#d5ab94','cap glasses')}
+    ${portraitPerson(68,71,1.39,'#c38baa','#a66c4b','#e6b59b','curly')}`;
+  const cliffsMemory=`<defs><linearGradient id="cliffSky" x2="0" y2="1"><stop stop-color="#c8d3d4"/><stop offset=".5" stop-color="#9badb4"/><stop offset="1" stop-color="#a9b6b9"/></linearGradient></defs><rect width="100" height="100" fill="url(#cliffSky)"/>
+    <path d="M0 4Q21 0 41 6T77 9L100 5V16Q80 13 48 18L0 14ZM0 30q31-9 54-4t46 1v8H0Z" fill="#a1b1b7" opacity=".65"/>
+    <path d="M0 47l18-4 13 1 10-2 10 3 13 1 6 4 12 2 10 1 8 4v18H0Z" fill="#687e72"/>
+    <path d="M0 49l18-4 7 3 4 25 18 4 5-31 12 3 7 22 11 5 4-22 14 6V100H0Z" fill="#697578"/>
+    ${Array.from({length:15},(_,i)=>`<path d="M${i*6-5} 51l${i%3-2} 14 3 17" stroke="#44555a" stroke-opacity=".50" fill="none" stroke-width=".8"/>`).join('')}
+    <path d="M68 75Q81 73 100 63V100H0V91Z" fill="#92aeb5"/>${Array.from({length:8},(_,i)=>`<path d="M${65+i%3*5} ${74+i*3}q13-5 37-8" stroke="#e0e2d9" stroke-width="1.2" opacity=".7" fill="none"/>`).join('')}
+    <path d="M0 74l30 3 12-3 42 7 16 1v18H0Z" fill="#514f45"/>${Array.from({length:25},(_,i)=>`<ellipse cx="${i*13%100}" cy="${76+i*7%24}" rx="${1+i%3}" ry=".6" fill="#b3b4a0" opacity=".35"/>`).join('')}
+    ${portraitPerson(18,72,.78,'#c5a337','#24282b','#d9b39c','hood glasses')}
+    ${portraitPerson(36,70,.84,'#263036','#2d292e','#cfaa94','hood')}
+    ${portraitPerson(58,67,.91,'#bc4735','#48362f','#dcb099','hood glasses')}
+    ${portraitPerson(80,73,.85,'#293639','#77675d','#c89479','hood glasses beard')}`;
+  const friendsMemory=`<rect width="100" height="100" fill="#65434b"/><path d="M0 0H100L81 31H17Z" fill="#554c82"/>
+    ${Array.from({length:13},(_,i)=>`<path d="M${i*8-10} 0L${27+i*4} 32" stroke="#9a83a4" stroke-opacity=".5" stroke-width=".8"/>`).join('')}
+    <path d="M0 19h100M0 29Q36 21 72 28T100 26" stroke="#c6a78d" fill="none" stroke-width=".6"/>
+    ${Array.from({length:13},(_,i)=>`<path d="M${i*8} ${18+i%2*5}h7l-3.5 9Z" fill="${['#d7b698','#ad5855','#676b99','#dfd4b8'][i%4]}"/>`).join('')}
+    <g fill="#d9a15f"><rect x="3" y="28" width="9" height="12" rx="2"/><rect x="88" y="29" width="9" height="13" rx="2"/><rect x="16" y="37" width="7" height="8" rx="2"/></g><path d="M5 41l5-1v4m81-1h3v4" stroke="#cf9758" fill="none"/>
+    <circle cx="54" cy="23" r="7.5" fill="#a9a2b9"/>${Array.from({length:7},(_,i)=>`<path d="M${47+i*2} 18v10M48 ${17+i*1.8}h12" stroke="#695e7c" stroke-width=".4"/>`).join('')}
+    ${portraitPerson(38,53,.65,'#29303c','#302631','#d0a18c','glasses')}
+    ${portraitPerson(57,49,.62,'#5b4b51','#77553e','#d6a48d','')}
+    ${portraitPerson(74,47,.65,'#6e7060','#44382f','#cf9c83','stripe')}
+    ${portraitPerson(52,66,.66,'#69685d','#27282e','#c79b7e','')}
+    ${portraitPerson(16,70,.79,'#524b43','#ae7c57','#d9ab91','curly stripe')}
+    ${portraitPerson(32,76,.71,'#596b60','#987f65','#dfb59e','')}
+    ${portraitPerson(46,82,.73,'#397758','#72513e','#d4a588','cap')}
+    ${portraitPerson(68,80,.70,'#4f5649','#77766b','#c49176','beard')}
+    ${portraitPerson(87,65,.73,'#233747','#4f3e32','#d3a68d','glasses')}`;
   window.AnthologyWallArt=[beachMemory,cliffsMemory,friendsMemory];
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" aria-label="Anthology desk with bookshelves, CD tower, dual arm-mounted displays, DVD player, Xbox, and artwork">
     <defs>

@@ -11,7 +11,7 @@ if(renderer){
 const scene=new T.Scene();scene.background=new T.Color('#8e624c');
 const cam=new T.PerspectiveCamera(56,16/9,.03,30);
 const homePos=V(0,2.10,3.12),homeLook=V(0,1.73,-1.02);
-let look=homeLook.clone(),goalPos=homePos.clone(),goalLook=homeLook.clone(),goalUp=V(0,1,0),pixel=true,focusTimer=null,roomView='center';
+let look=homeLook.clone(),goalPos=homePos.clone(),goalLook=homeLook.clone(),goalUp=V(0,1,0),pixel=true,focusTimer=null;
 cam.position.copy(homePos);cam.lookAt(look);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
 renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.13;
@@ -54,26 +54,6 @@ const posters=mark(group(),'art');
 // A desk surface at seated scale. Real rear supports and front edge.
 const deskY=.91;box(scene,7.1,.145,2.30,0,deskY-.073,-.80,deskMat);box(scene,7.12,.075,.045,0,.856,.37,mat('#60402d'));
 for(const x of [-3.25,3.25]){box(scene,.11,.84,.12,x,.42,.18,dark);box(scene,.11,.84,.12,x,.42,-1.78,dark);box(scene,.12,.09,1.85,x,.15,-.80,dark);}
-// L-shaped return to the right: a physical media nook, visible when looking right.
-box(scene,1.28,.145,3.38,4.19,deskY-.073,-.26,deskMat);
-box(scene,1.30,.075,.045,4.19,.856,1.43,mat('#60402d'));
-box(scene,.045,.075,3.38,4.83,.856,-.26,mat('#60402d'));
-for(const z of [-1.75,1.18])box(scene,.12,.84,.12,4.62,.42,z,dark);
-box(scene,.12,.09,2.85,4.62,.15,-.29,dark);
-const sideShelves={};
-function sideShelf(category,y,z){
-  const g=group(scene,4.84,y,z);g.rotation.y=-Math.PI/2;
-  box(g,2.20,.10,.49,0,0,0,shelfMat);
-  for(const x of [-.84,.84]){box(g,.075,.22,.065,x,-.13,-.19,dark);box(g,.075,.07,.35,x,-.10,-.10,dark);}
-  const label=frontLabel(g,.55,.052,-.76,0,.254,category==='movies'?'FILM / TV':'GAMES','#322e29');
-  mark(g,category);sideShelves[category]=g;
-}
-sideShelf('movies',1.67,-.33);sideShelf('games',2.30,-.33);
-// A slim index-card box and wooden case dividers on the return provide a physical home for the collections.
-const mediaTray=group(scene,4.04,deskY+.07,-.45);mediaTray.rotation.y=-Math.PI/2;
-box(mediaTray,.79,.055,.38,0,0,0,shelfMat);box(mediaTray,.79,.12,.035,0,.07,-.17,shelfMat);
-for(let i=0;i<4;i++)box(mediaTray,.026,.09,.33,-.36+i*.24,.063,0,shelfMat);
-
 function shelf(x,y,w){const g=group(scene,x,y,-1.85);box(g,w,.10,.64,0,0,0,shelfMat);for(const i of [-1,1])box(g,.09,.23,.08,i*(w*.36),-.13,-.22,dark);mark(g,'books');return g;}
 const shelves=[shelf(-2.05,2.50,2.95),shelf(1.38,3.13,3.13)];
 // Warm arm lamp, ceramic pot, desk details.
@@ -129,8 +109,8 @@ function monitor(name,x,y,z,w,h,angle){
 }
 const mainMonitor=monitor('main',-.22,1.91,-1.20,2.42,1.36,.015),portraitMonitor=monitor('portrait',1.57,1.91,-1.16,.79,1.33,-.13);
 const deck=mark(group(scene,-.25,deskY+.105,-1.12),'movies');box(deck,1.88,.21,.53,0,0,0,dark);box(deck,1.85,.17,.016,0,0,.273,black);box(deck,.76,.067,.019,-.44,.022,.284,metal);box(deck,.75,.065,.019,.47,.022,.284,dark);frontLabel(deck,.56,.055,.47,.023,.296,'DVD VIDEO','#141d20','');frontLabel(deck,.53,.043,-.44,-.057,.296,'00:00','#26392f','');for(let i=0;i<4;i++)box(deck,.063,.026,.025,.42+i*.105,-.057,.291,metal);
-const xbox=mark(group(scene,2.57,deskY+.45,-1.01),'games');box(xbox,.43,.90,.43,0,0,0,charcoal);for(let i=0;i<6;i++)for(let j=0;j<6;j++)cyl(xbox,.014,.014,.006,-.16+i*.063,.453,-.16+j*.062,black,8);box(xbox,.023,.37,.012,-.15,-.15,.223,black);sphere(xbox,.037,-.134,.34,.226,new T.MeshBasicMaterial({color:'#91b990'}),1,1,.2);
-const controller=mark(group(scene,3.03,deskY+.075,-.42),'games');controller.rotation.y=-.16;sphere(controller,.19,0,.006,0,dark,1.4,.37,.80);sphere(controller,.12,-.18,-.009,.10,dark,.6,.52,1.35);sphere(controller,.12,.18,-.009,.10,dark,.6,.52,1.35);for(const [x,z] of [[-.14,-.04],[.075,.052]]){cyl(controller,.047,.049,.036,x,.067,z,metal);cyl(controller,.036,.036,.012,x,.09,z,black);}for(let i=0;i<4;i++){let a=i*Math.PI/2;cyl(controller,.014,.014,.021,.17+Math.cos(a)*.037,.071,-.04+Math.sin(a)*.037,mat(['#9d6a57','#c3ae52','#5b8299','#75935b'][i]),10);}
+const xbox=mark(group(scene,2.42,deskY+.45,-1.01),'games');box(xbox,.43,.90,.43,0,0,0,charcoal);for(let i=0;i<6;i++)for(let j=0;j<6;j++)cyl(xbox,.014,.014,.006,-.16+i*.063,.453,-.16+j*.062,black,8);box(xbox,.023,.37,.012,-.15,-.15,.223,black);sphere(xbox,.037,-.134,.34,.226,new T.MeshBasicMaterial({color:'#91b990'}),1,1,.2);
+const controller=mark(group(scene,2.80,deskY+.075,-.18),'games');controller.rotation.y=-.16;sphere(controller,.19,0,.006,0,dark,1.4,.37,.80);sphere(controller,.12,-.18,-.009,.10,dark,.6,.52,1.35);sphere(controller,.12,.18,-.009,.10,dark,.6,.52,1.35);for(const [x,z] of [[-.14,-.04],[.075,.052]]){cyl(controller,.047,.049,.036,x,.067,z,metal);cyl(controller,.036,.036,.012,x,.09,z,black);}for(let i=0;i<4;i++){let a=i*Math.PI/2;cyl(controller,.014,.014,.021,.17+Math.cos(a)*.037,.071,-.04+Math.sin(a)*.037,mat(['#9d6a57','#c3ae52','#5b8299','#75935b'][i]),10);}
 const rack=mark(group(scene,-2.03,deskY+.57,-1.15),'music');box(rack,.59,1.14,.055,0,0,-.223,dark);box(rack,.045,1.14,.48,-.285,0,0,dark);box(rack,.045,1.14,.48,.285,0,0,dark);box(rack,.59,.075,.48,0,.558,0,dark);box(rack,.62,.07,.50,0,-.585,0,dark);for(let i=0;i<16;i++)box(rack,.54,.014,.41,0,-.50+i*.064,.03,metal);box(rack,.055,1.04,.064,-.27,0,.24,metal);box(rack,.055,1.04,.064,.27,0,.24,metal);frontLabel(rack,.26,.046,0,.527,.264,'COMPACT DISC','#323432');
 // Frames from the vector interpretations, not the original photos.
 const photoArt=window.AnthologyWallArt||[];
@@ -163,30 +143,18 @@ function drawEntries(data){Object.assign(collections,data);
     });
   });
   (data.music||[]).slice(0,16).forEach((e,i)=>{const g=caseBox(contents.music,e,i,.47,.043,.39);g.position.copy(rack.position).add(V(0,-.47+i*.064,.045));g.rotation.y=(i%3-1)*.014;mark(g,'music',e.id);mediaMeshes.music.push(g);});
+  // One grounded, inward-facing, uneven vertical stack per medium. All
+  // remaining entries are available on their monitor rather than overflowing the desk.
   for(const k of ['movies','games']){
-    const entries=data[k]||[],isMovie=k==='movies',featured=isMovie?Math.min(4,entries.length):Math.min(2,entries.length);
-    entries.slice(0,featured).forEach((e,i)=>{
-      const g=caseBox(contents[k],e,i,isMovie?.48:.40,.047,isMovie?.34:.32);
-      if(isMovie){const left=i%2===1,row=Math.floor(i/2);g.position.set((left?-2.61:1.99)+(i%3-1)*.03,deskY+.026+row*.046,left?-.98:-.76);g.rotation.y=(left?.32:-.13)+(i%3-1)*.04;}
-      else{g.position.set(4.05+(i%2)*.07,deskY+.026+i*.048,-.22);g.rotation.y=-.48+(i%3-1)*.09;}
-      mark(g,k,e.id);mediaMeshes[k].push(g);
+    const entries=data[k]||[],film=k==='movies',max=film?18:16;
+    let height=0;const x=film?-2.66:2.98,z=film?-1.23:-.99;
+    entries.slice(0,max).forEach((e,i)=>{
+      const h=.036+(i%4)*.004,w=film?.48:.43,d=film?.34:.31;
+      const g=caseBox(contents[k],e,i,w,h,d);g.position.set(x+(i%3-1)*.026,deskY+height+h/2,z+(i*7%5-2)*.013);
+      g.rotation.y=(film?Math.PI/4:-Math.PI/4)+(i*13%9-4)*.025; // front spine turns toward the seated viewer
+      height+=h;mark(g,k,e.id);mediaMeshes[k].push(g);
     });
-    const rest=entries.slice(featured),shelf=sideShelves[k];
-    const available=2.04,height=isMovie?.32:.28,depth=.25;
-    const coverCount=rest.length?Math.min(3,Math.ceil(rest.length/7)):0,coverWidth=.235;
-    const thickness=Math.min(.084,Math.max(.024,(available-coverCount*coverWidth)/Math.max(1,rest.length-coverCount)));
-    let cursor=-1.0;
-    rest.forEach((e,i)=>{
-      const facing=i===0||i===7||i===14,caseWidth=facing?coverWidth:thickness;
-      const g=group(contents[k]);const position=shelf.localToWorld(V(cursor+caseWidth/2,.05+height/2,facing?.075:-.03+(i%3)*.008));cursor+=caseWidth+.003;
-      g.position.copy(position);g.rotation.y=-Math.PI/2+(i%5===4?.09:0);g.rotation.z=i%11===8?.05:0;
-      const c=cOf(e,i),caseDepth=facing?.045:depth;box(g,caseWidth*.94,height,caseDepth,0,0,0,mat(c));
-      const art=texture(facing?220:96,260,(ctx,w,h)=>{ctx.fillStyle=c;ctx.fillRect(0,0,w,h);ctx.strokeStyle='#dccaa9aa';ctx.strokeRect(7,7,w-14,h-14);ctx.fillStyle='#fff0c9';
-        if(facing){ctx.fillStyle='#0003';ctx.fillRect(12,16,w-24,h*.50);ctx.fillStyle='#fff0c9';ctx.font='bold 18px Georgia';ctx.textAlign='center';const words=e.title.split(' ');let line='',y=h*.67;for(const word of words){if((line+word).length>15){ctx.fillText(line,w/2,y);line='';y+=22;}line+=word+' ';}ctx.fillText(line,w/2,y);}
-        else{ctx.translate(w/2,8);ctx.rotate(Math.PI/2);ctx.font='bold 18px Georgia';ctx.fillText(e.title.slice(0,24),0,5);}
-      });
-      plane(g,caseWidth*.89,height*.95,0,0,caseDepth/2+.002,new T.MeshBasicMaterial({map:art}));mark(g,k,e.id);mediaMeshes[k].push(g);
-    });
+    if(entries.length>max){const g=group(contents[k],x,deskY+height+.055,z);g.rotation.y=film?Math.PI/4:-Math.PI/4;box(g,.30,.075,.065,0,0,0,dark);frontLabel(g,.27,.06,0,0,.035,'+'+(entries.length-max)+' more','#182c34');mark(g,k);}
   }
   (data.art||[]).slice(0,3).forEach((e,i)=>{const g=group(contents.art,-.91+i*.29,2.86+(i%2)*.19,-2.02);box(g,.27,.38,.035,0,0,0,dark);frontLabel(g,.23,.34,0,0,.026,e.title,cOf(e,i));mark(g,'art',e.id);mediaMeshes.art.push(g);});
 }
@@ -253,12 +221,8 @@ function alignObject(){
 const targets={books:[V(-1.63,2.48,1.75),V(-1.70,2.40,-1.72)],music:[V(-2.0,1.65,1.12),V(-2.03,1.48,-1.10)],movies:[V(.75,1.98,2.05),V(.63,1.89,-1.16)],games:[V(.04,2.10,2.08),V(-.20,1.90,-1.18)],art:[V(-1.94,2.90,1.45),V(-1.94,2.90,-2.0)]};
 function returnHome(){
   clearTimeout(focusTimer);clearTimeout(focusFollow);monitorFocus=null;objectFocus=null;monitorInterface.hidden=true;objectInterface.hidden=true;monitorInterface.classList.remove('ready');objectInterface.classList.remove('ready');
-  if(roomView==='right'){goalPos=V(.52,2.13,3.01);goalLook=V(3.35,1.70,-.38);}
-  else if(roomView==='left'){goalPos=V(-.42,2.12,3.04);goalLook=V(-2.40,1.77,-.78);}
-  else{goalPos=homePos.clone();goalLook=homeLook.clone();}
-  goalUp=V(0,1,0);
+  goalPos=homePos.clone();goalLook=homeLook.clone();goalUp=V(0,1,0);
 }
-function lookAround(view){roomView=view;document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));window.Anthology.resetView?.();returnHome();}
 function zoomMonitor(category,entry,count){
   clearTimeout(focusTimer);clearTimeout(focusFollow);
   updateScreens(category,entry,count);
@@ -294,9 +258,8 @@ renderer.domElement.addEventListener('pointermove',ev=>{const r=renderer.domElem
 function resize(){const w=room.clientWidth,h=room.clientHeight;if(!w||!h)return;cam.aspect=w/h;cam.updateProjectionMatrix();const scale=pixel?Math.min(1,Math.max(480/w,.52)):Math.min(devicePixelRatio,1.7);renderer.setSize(Math.round(w*scale),Math.round(h*scale),false);}
 new ResizeObserver(resize).observe(room);resize();
 const toggle=document.createElement('button');toggle.textContent='▦ 16-bit on';toggle.id='pixelToggle';toggle.setAttribute('aria-pressed','true');document.querySelector('.scene-actions').prepend(toggle);
-const views=document.createElement('div');views.className='view-selector';views.setAttribute('aria-label','Look around the desk');for(const [id,txt,label] of [['left','‹','Look left'],['center','Desk','Center view'],['right','›','Look right']]){const b=document.createElement('button');b.textContent=txt;b.dataset.view=id;b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',String(id==='center'));b.onclick=()=>lookAround(id);views.append(b);}document.querySelector('.scene-caption').insertBefore(views,document.querySelector('.scene-actions'));
-
-toggle.onclick=()=>{pixel=!pixel;renderer.domElement.classList.toggle('pixel',pixel);toggle.textContent=pixel?'▦ 16-bit on':'▦ Smooth 3D';toggle.setAttribute('aria-pressed',String(pixel));resize();};
+document.body.classList.add('pixel-mode');
+toggle.onclick=()=>{pixel=!pixel;document.body.classList.toggle('pixel-mode',pixel);renderer.domElement.classList.toggle('pixel',pixel);toggle.textContent=pixel?'▦ 16-bit on':'▦ Smooth 3D';toggle.setAttribute('aria-pressed',String(pixel));resize();};
 const clock=new T.Clock();
 renderer.setAnimationLoop(()=>{const dt=Math.min(.05,clock.getDelta()),t=motion?1:1-Math.exp(-dt*7);cam.position.lerp(goalPos,t);look.lerp(goalLook,t);cam.up.lerp(goalUp,t).normalize();cam.lookAt(look);
   const now=!room.classList.contains('is-dark');if(now!==lightOn){lightOn=now;taskLight.intensity=now?15:0;glowing.color.set(now?'#ffe3a4':'#453b2f');ambient.intensity=now?1.65:1.0;mainLight.intensity=now?1.65:.65;}

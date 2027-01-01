@@ -97,8 +97,41 @@ main{padding:10px 10px 6px;max-width:none}
 .disc-label{position:relative;z-index:1;color:#ffecd1;text-align:center;font:700 clamp(8px,2cqw,17px) Georgia;max-width:41%;transform:translateY(-130%);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .object-interface[data-media=music] .object-subtitle{color:#e6debf;text-align:center}
 @media(prefers-reduced-motion:reduce){.object-interface{transition:none}}
-.view-selector{display:flex;pointer-events:auto;gap:3px;align-items:center;padding:3px;background:#0b1d27b0;border:1px solid #fff2d127;border-radius:7px}
-.view-selector button{background:transparent;color:#ffecd1;border:0;border-radius:4px;padding:5px 9px;font-size:10px;font-weight:700}
-.view-selector button[aria-pressed=true]{background:#9a6a40;color:#fff2d4}
-.view-selector button:hover{background:#163b43}
-@media(max-width:600px){.view-selector{gap:0;padding:1px}.view-selector button{padding:5px;font-size:9px}}
+
+/* Consistent 16-bit presentation all the way from room to physical media.
+   Text remains DOM text (zoomable, selectable and accessible), never rasterized. */
+@font-face{font-family:Pixelify;src:url('vendor/fonts/pixelify-sans-400.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Pixelify;src:url('vendor/fonts/pixelify-sans-600.woff2') format('woff2');font-weight:600 900;font-display:swap}
+.pixel-mode .media-card,.pixel-mode .room-tools button,.pixel-mode .scene-actions button{font-family:Pixelify,monospace;border-radius:2px;letter-spacing:.025em}
+.pixel-mode .media-card strong{font-size:16px}.pixel-mode .media-card small{font-size:12px}
+.pixel-mode .room-tools button,.pixel-mode .scene-actions button{font-size:12px}
+.pixel-mode .monitor-interface{font-family:Pixelify,monospace;background:repeating-linear-gradient(0deg,#ffffff02 0 1px,transparent 1px 4px),#142c38;border-radius:0;border:2px solid #192324;box-shadow:inset 3px 3px #060f14,inset -3px -3px #536059}
+.pixel-mode .monitor-brand{font-family:Pixelify,monospace;font-size:clamp(13px,4.5cqw,27px);letter-spacing:.06em}
+.pixel-mode .monitor-detail-text h2,.pixel-mode .monitor-film-detail strong{font-family:Pixelify,monospace;font-weight:600}
+.pixel-mode .monitor-count,.pixel-mode .monitor-detail-text p,.pixel-mode .monitor-film-detail p,.pixel-mode .monitor-interface button{font-family:Pixelify,monospace;font-size:clamp(11px,2.9cqw,17px);line-height:1.2}
+.pixel-mode .monitor-notes{font-family:system-ui,sans-serif;font-size:clamp(11px,2.7cqw,16px);line-height:1.35}
+.pixel-mode .monitor-interface button,.pixel-mode .monitor-cover{border-radius:0;box-shadow:2px 2px #0b1822;border-color:#75908d}
+.pixel-mode .monitor-cover{font-family:Pixelify,monospace;border:3px solid #b5c3b2;image-rendering:pixelated}
+.pixel-mode .monitor-interface[data-media=movies] button{font-size:clamp(10px,4.9cqw,16px)}
+.pixel-mode .monitor-interface[data-media=movies] .monitor-back{font-size:clamp(9px,4.3cqw,14px)}
+.pixel-mode .monitor-interface[data-media=movies] .monitor-count,.pixel-mode .monitor-interface[data-media=movies] .monitor-film-detail p,.pixel-mode .monitor-interface[data-media=movies] .monitor-notes{font-size:clamp(10px,4.3cqw,15px)}
+.pixel-mode .object-interface{border-radius:0;border:4px solid #6e5237;box-shadow:4px 4px #24291a99,inset 2px 2px #9f7949}
+.pixel-mode .object-left{background:linear-gradient(90deg,#dad0a6 0 5%,#eadcb3 5% 90%,#c7b286 90% 96%,#a68c62 96%),repeating-linear-gradient(0deg,transparent 0 4px,#d9c49e20 4px 5px)}
+.pixel-mode .object-right{background:linear-gradient(90deg,#a88b61 0 3%,#c9b188 3% 7%,#f0dfb7 7% 95%,#dac7a0 95%);box-shadow:inset 0px 3px #f1e6c7,inset -3px 0 #bba585}
+.pixel-mode .object-title,.pixel-mode .object-review-title,.pixel-mode .object-kicker,.pixel-mode .object-subtitle,.pixel-mode .object-interface button,.pixel-mode .object-pager,.pixel-mode .object-rating{font-family:Pixelify,monospace;letter-spacing:.02em}
+.pixel-mode .object-title{font-size:clamp(20px,4.8cqw,48px);line-height:1.08}
+.pixel-mode .object-review-title{font-size:clamp(17px,3.7cqw,34px)}
+.pixel-mode .object-kicker,.pixel-mode .object-interface button,.pixel-mode .object-pager{font-size:clamp(11px,2cqw,17px)}
+.pixel-mode .object-notes{font:400 clamp(12px,2.1cqw,18px)/1.45 system-ui,sans-serif;color:#47402b}
+.pixel-mode .object-interface button{border-radius:0;border:2px solid #9e845a;box-shadow:2px 2px #826c4b55;background:#e7d7af}
+.pixel-mode .object-interface .object-back{border:0;box-shadow:none;background:transparent}
+.pixel-mode .object-interface[data-media=music]{border:4px solid #263438;box-shadow:4px 4px #0f1e26}
+.pixel-mode .object-interface[data-media=music] .object-right{background:linear-gradient(90deg,#a3b3a5 0 4%,#d7d0ac 4% 94%,#9aaea1 94%);box-shadow:inset 3px 0 #a0aca2,inset -3px -3px #768c87}
+.pixel-mode .open-disc{border-radius:0;clip-path:polygon(35% 0,65% 0,65% 4%,76% 4%,76% 9%,85% 9%,85% 15%,91% 15%,91% 24%,96% 24%,96% 35%,100% 35%,100% 65%,96% 65%,96% 76%,91% 76%,91% 85%,85% 85%,85% 91%,76% 91%,76% 96%,65% 96%,65% 100%,35% 100%,35% 96%,24% 96%,24% 91%,15% 91%,15% 85%,9% 85%,9% 76%,4% 76%,4% 65%,0 65%,0 35%,4% 35%,4% 24%,9% 24%,9% 15%,15% 15%,15% 9%,24% 9%,24% 4%,35% 4%);
+background:repeating-radial-gradient(circle at center,#a0b0a54b 0 2px,transparent 2px 5px),conic-gradient(#b1c9c5 0deg 49deg,#b6c4d3 49deg 85deg,#c0c8ab 85deg 125deg,#ddd0ba 125deg 167deg,#adbec3 167deg 218deg,#c5b6ce 218deg 268deg,#d1d8be 268deg 311deg,#b1c9c5 311deg)}
+.pixel-mode .open-disc:before{border-radius:0;clip-path:polygon(22% 0,78% 0,78% 10%,90% 10%,90% 22%,100% 22%,100% 78%,90% 78%,90% 90%,78% 90%,78% 100%,22% 100%,22% 90%,10% 90%,10% 78%,0 78%,0 22%,10% 22%,10% 10%,22% 10%)}
+.pixel-mode .disc-label{font-family:Pixelify,monospace;font-size:clamp(10px,2.4cqw,19px)}
+.pixel-mode dialog{border-radius:2px;box-shadow:5px 5px #0008;border:2px solid #786e54}
+.pixel-mode .dialog-head h2,.pixel-mode .dialog-head .eyebrow,.pixel-mode .dialog-footer button{font-family:Pixelify,monospace}
+.pixel-mode .photo-preview{background:#192d35}.pixel-mode .photo-preview canvas{border:8px ridge #b79c75;outline:4px solid #2b2928;image-rendering:pixelated}
+@media(max-width:600px){.pixel-mode .media-card strong{font-size:14px}.pixel-mode .room-tools button,.pixel-mode .scene-actions button{font-size:10px}}

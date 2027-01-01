@@ -1,6 +1,6 @@
 # anthology.
 
-A personal media room for film & TV, books, music, video games, and art & culture. Everything in the room is drawn in code as actual Three.js 3D geometry, with an optional 16-bit low-resolution presentation and a coded SVG fallback; the old reference image is retained in assets only for design reference.
+A personal media room for film & TV, books, music, video games, and art & culture. Everything in the room is drawn in code as actual Three.js 3D geometry, with an optional 16-bit low-resolution presentation, consistent pixel-style interface typography, and a coded SVG fallback; the old reference image is retained in assets only for design reference.
 
 ## Start your room
 
@@ -11,7 +11,7 @@ python3 serve.py
 Open **http://127.0.0.1:8000**. Click the bookshelf, DVD deck, CD tower, Xbox, posters, or either monitor, or choose a collection below the desk. Click the notepad or the Log control to add an entry or edit ratings right from the site. The local server writes JSON into the associated content folder and regenerates its index automatically. It binds to loopback only and doesn't commit or push to GitHub.
 
 - Books become individual colored spines on two shelves.
-- Film and TV entries build two short, angled featured piles, with the remaining cases and games stored on shelves in the L-shaped desk’s right-hand media nook. Use Left / Desk / Right to look around. Games use the widescreen monitor; films/TV use the portrait monitor list. Click media for camera focus animations: books and CDs fly onto the green mat, open, and are viewed overhead with editable details on their surfaces; games and films fill their respective monitor screens with an inline list and a Back to Room control.
+- Films and TV build an inward-angled, irregular vertical pile immediately left of the CD tower; games build a similar pile immediately right of the Xbox. The camera returns to the single centered desk view. All logged items remain available via the monitors. Games use the widescreen monitor; films/TV use the portrait monitor list. Click media for camera focus animations: books and CDs fly onto the green mat, open, and are viewed overhead with editable details on their surfaces; games and films fill their respective monitor screens with an inline list and a Back to Room control.
 - Albums fill the physical CD rack. Browse the collection with Previous/Next or arrow keys for the jewel-case flip effect.
 - Art logs add miniature prints. The blank poster collage, slatted wood accent wall, and three original vector interpretations of personal photos are part of the coded room.
 - Click a framed wall memory to enlarge its coded illustration. Use the lamp, 16-bit/smooth 3D and screen controls, or the **Preview** button. Preview entries are fictional and never saved.
@@ -43,7 +43,7 @@ The same page works on GitHub Pages or `python3 -m http.server 8000` without any
 ## Files
 - `three-room.js`: perspective 3D renderer, physical furniture, procedural textures, animations and pixel mode.
 - `room.js`: fallback interactive SVG geometry and original vector wall art.
-- `vendor/`: pinned Three.js r180 modules, MIT license included.
+- `vendor/`: pinned Three.js r180 modules (MIT) and Pixelify Sans (OFL) via Fontsource; licenses included.
 - `script.js`: collection loader, dialogs, year filters, local/browser storage, ratings.
 - `style.css`: responsive styling, animations, reduced motion.
 - `serve.py`: opt-in local write API.
