@@ -43,6 +43,26 @@ const bounce=new T.PointLight('#8cb0bf',5,11,2);bounce.position.set(5,3.4,4);sce
 const wall=mat('#b58b6e',.97),floor=mat('#615044');
 box(scene,12,5,.16,0,2.2,-2.27,wall);box(scene,12,.15,11,0,-.075,0,floor);
 box(scene,.15,5,7,-5.2,2.1,.8,mat('#a4775e'));box(scene,.15,5,7,5.2,2.1,.8,mat('#a4775e'));
+// Worn woven rug beneath the chair: muted terracotta, olive and cream
+// with a small repeating geometric border and visible short fringe.
+const rug=group(scene,-.20,.012,.16);rug.rotation.y=-.025;rug.scale.set(1.20,1,1.18);
+const rugTexture=texture(768,512,(c,w,h)=>{
+ c.fillStyle='#80513e';c.fillRect(0,0,w,h);
+ c.fillStyle='#a16b4e';c.fillRect(13,13,w-26,h-26);c.fillStyle='#414b3e';c.fillRect(23,23,w-46,h-46);
+ c.strokeStyle='#ccb38b';c.lineWidth=4;c.strokeRect(30,30,w-60,h-60);
+ c.fillStyle='#996a52';c.fillRect(48,48,w-96,h-96);c.fillStyle='#4c5b4d';c.fillRect(64,64,w-128,h-128);
+ const diamond=(x,y,rx,ry,fill)=>{c.fillStyle=fill;c.beginPath();c.moveTo(x,y-ry);c.lineTo(x+rx,y);c.lineTo(x,y+ry);c.lineTo(x-rx,y);c.closePath();c.fill();};
+ for(let y=112;y<h-63;y+=72)for(let x=104;x<w-63;x+=88){diamond(x,y,30,23,'#9b6a50');diamond(x,y,20,15,'#d0ae80');diamond(x,y,11,8,'#465347');}
+ for(let x=45;x<w-30;x+=29){diamond(x,40,11,7,'#c7aa78');diamond(x,h-40,11,7,'#c7aa78');}
+ for(let y=38;y<h-25;y+=29){diamond(40,y,7,11,'#c7aa78');diamond(w-40,y,7,11,'#c7aa78');}
+ let seed=192;for(let i=0;i<18000;i++){seed=(seed*1664525+1013904223)>>>0;const x=seed%w;seed=(seed*1664525+1013904223)>>>0;const y=seed%h;c.fillStyle=i%3===0?'#efd6ad18':'#28282115';c.fillRect(x,y,1+(i%4),1);}
+});
+box(rug,3.76,.020,2.66,0,0,0,mat('#76624b',1));
+const rugTop=plane(rug,3.73,2.63,0,.011,0,mat('#ffffff',1,0,{map:rugTexture}));rugTop.rotation.x=-Math.PI/2;
+const tassel=mat('#b59c74',1);for(let i=0;i<100;i++)for(const side of [-1,1]){
+ const x=-1.83+i*.037, z=side*(1.34+((i*7)%6)*.006);
+ const strand=box(rug,.013,.009,.075,x,-.001,z,tassel);strand.rotation.y=(i%7-3)*.035;
+}
 const slats=group();box(slats,3.5,4.5,.055,2.45,2.25,-2.145,mat('#22201f'));
 for(let i=0;i<37;i++)box(slats,.065,4.5,.063,.72+i*.095,2.25,-2.09,mat(i%5===0?'#7a4b2d':i%3===0?'#a06c41':'#8b5b37',.77));
 box(slats,.025,4.5,.02,.70,2.25,-2.03,new T.MeshBasicMaterial({color:'#d69a55'}));
@@ -69,15 +89,15 @@ const posters=group();
 [[-3.98,2.73,1.24,1.78,-.055,'#465b70'],[-3.25,3.19,1.10,1.61,-.085,'#2c251d'],[-2.22,3.31,.98,1.48,.065,'#9b664b'],[-1.18,3.25,1.21,1.41,-.05,'#b49d79'],[-.22,3.29,1.13,1.56,.06,'#51656d'],[-3.23,1.94,1.06,1.24,-.045,'#849279'],[-2.70,2.63,1.41,.82,-.037,'#9b9471'],[-1.83,2.65,.94,1.18,.06,'#744e42'],[-.83,2.58,1.06,.81,-.075,'#7a8672'],[.24,2.40,.79,1.22,.03,'#a47f58']].forEach(([x,y,w,h,r,c],i)=>{
   // The paper dimensions follow the actual source aspect ratio; preserve the
   // same collage centers, rotations and wall-aligned depth.
-  const artIndex=[0,1,2,4,3][i],art=window.AnthologyPosters?.[artIndex],reference=window.AnthologyPosterRefs?.[artIndex];
+  const artIndex=[0,1,2,4,3,5][i],art=window.AnthologyPosters?.[artIndex],reference=window.AnthologyPosterRefs?.[artIndex];
   if(reference){
     const ratio=reference.crop[3]/reference.crop[2];
     if(ratio===1){h=Math.min(w,h);}
     w=(h-.035)/ratio+.035;
   }
-  const g=group(posters,x,y,i<5?-2.171+i*.0028:-2.186+(i-5)*.0028);g.rotation.z=r;
+  const g=group(posters,x,y,i<5?-2.171+i*.0028:i===5?-2.173:-2.186+(i-5)*.0028);g.rotation.z=r;
   box(g,w+.012,h+.012,.0014,0,0,0,paper);box(g,w,h,.0007,0,0,.0011,mat(c));box(g,.17,.045,.0008,0,h/2-.012,.002,mat('#bca888',.9));
-  if(art){
+  if(art||reference){
     const pm=mat('#ffffff',.92),ratio=reference?reference.crop[3]/reference.crop[2]:1.5;
     plane(g,w-.035,h-.035,0,0,.0017,pm);
     registerWallTexture(pm,reference?.path||art,ratio,'poster',reference?.crop||null,reference?.gamma||1);
@@ -130,6 +150,43 @@ vine([V(0,.25,0),V(.05,.52,-.03),V(.18,.60,.01),V(.30,.33,.13),V(.38,.11,.27),V(
 vine([V(0,.25,0),V(-.12,.48,-.04),V(-.28,.52,.03),V(-.39,.25,.13)],3);
 for(let i=0;i<9;i++){const a=i*2.4,end=V(Math.cos(a)*(.14+(i%3)*.08),.34+(i%4)*.07,Math.sin(a)*.16);bar(plant,V(0,.26,0),end,.008,green);leaf(plant,end,V(Math.cos(a)*.62,.54,Math.sin(a)*.38),.85+(i%3)*.10,i);}
 const mug=group(scene,-2.55,deskY,-.02);mug.scale.setScalar(.78);let profile=[V(.15,0,0),V(.17,0,0),V(.18,.29,0),V(.17,.30,0),V(.153,.29,0),V(.146,.035,0),V(0,.035,0)];mesh(mug,new T.LatheGeometry(profile.map(v=>new T.Vector2(v.x,v.y)),24),cream,0,0,0);cyl(mug,.146,.146,.01,0,.245,0,mat('#38241d'));const handle=mesh(mug,new T.TorusGeometry(.105,.029,8,20),cream,-.18,.15,0);cyl(mug,.225,.225,.022,0,.011,0,warm);
+// A small, already-open silver Diet Coke can behind the coffee mug.
+const soda=group(scene,-3.30,deskY,-.55);soda.rotation.y=-Math.PI/2+.16;soda.scale.set(1.12,.88,1.12);
+const canLabel=texture(512,256,(c,w,h)=>{
+ const sheen=c.createLinearGradient(0,0,w,0);
+ for(const [t,col] of [[0,'#929a9b'],[.14,'#e5e7e5'],[.34,'#b9c4c5'],[.53,'#909b9e'],[.70,'#e3e6e4'],[.88,'#b2bfc2'],[1,'#929a9b']])sheen.addColorStop(t,col);
+ c.fillStyle=sheen;c.fillRect(0,0,w,h);c.fillStyle='#a0a9ac';c.fillRect(0,0,w,8);c.fillRect(0,h-11,w,11);
+ for(const center of [w*.25,w*.75]){
+  c.save();c.translate(center,0);c.textAlign='center';
+  c.fillStyle='#c51c26';c.font='bold 88px Georgia';c.fillText('Coke',0,128,242);
+  c.fillStyle='#171d20';c.font='italic bold 32px Georgia';c.fillText('Diet',64,50);
+  c.fillStyle='#d31a29';c.beginPath();c.moveTo(-127,167);c.bezierCurveTo(-46,186,69,163,127,143);c.bezierCurveTo(90,189,-24,216,-127,192);c.closePath();c.fill();
+  c.fillStyle='#b61929';c.font='bold 26px Georgia';c.fillText('Coke',12,239);c.fillStyle='#292b2a';c.font='italic bold 14px Georgia';c.fillText('Diet',32,218);c.restore();
+ }
+});
+const canMat=mat('#b8d1df',.52,.24,{map:canLabel,emissiveMap:canLabel,emissive:'#ffffff',emissiveIntensity:.12}),aluminum=mat('#b8bbb5',.34,.67),canDark=mat('#575e5d',.5,.45);
+cyl(soda,.081,.081,.25,0,.142,0,canMat,36);cyl(soda,.068,.081,.025,0,.282,0,aluminum,36);cyl(soda,.081,.069,.023,0,.005,0,aluminum,36);
+cyl(soda,.073,.073,.010,0,.299,0,aluminum,36);
+const rim=mesh(soda,new T.TorusGeometry(.073,.005,8,36),aluminum,0,.305,0);rim.rotation.x=Math.PI/2;
+sphere(soda,.019,.024,.306,-.022,canDark,1.05,.10,1.3);
+const tab=mesh(soda,new T.TorusGeometry(.017,.004,6,16),aluminum,-.015,.309,.012);tab.rotation.x=Math.PI/2;tab.scale.y=1.38;
+// Faint vapor drawn as two widely separated, slowly rising translucent wisps.
+const steamTexture=texture(80,160,(c,w,h)=>{
+ c.clearRect(0,0,w,h);c.lineCap='round';const g=c.createLinearGradient(0,h,0,0);g.addColorStop(0,'rgba(230,223,207,0)');g.addColorStop(.24,'rgba(230,223,207,.7)');g.addColorStop(.57,'rgba(230,223,207,.36)');g.addColorStop(1,'rgba(230,223,207,0)');
+ c.strokeStyle=g;c.lineWidth=12;c.shadowColor='#eadcc580';c.shadowBlur=8;c.beginPath();c.moveTo(39,h);c.bezierCurveTo(59,h*.72,13,h*.59,37,h*.38);c.bezierCurveTo(60,h*.20,35,h*.11,43,0);c.stroke();
+ c.shadowBlur=0;c.lineWidth=4;c.stroke();
+});
+const steamWisps=[0,4.8].map((offset,i)=>{
+ const m=new T.SpriteMaterial({map:steamTexture,color:'#e8ddc8',transparent:true,opacity:0,depthWrite:false});const spr=new T.Sprite(m);spr.renderOrder=4;spr.scale.set(.11,.23,1);scene.add(spr);return {spr,m,offset,i};});
+function animateSteam(t){
+ for(const {spr,m,offset,i} of steamWisps){
+  const phase=(t+offset)%9.6,p=phase/3.3,visible=phase<3.3;
+  if(motion){spr.visible=i===0;spr.position.set(mug.position.x,mug.position.y+.37,mug.position.z);m.opacity=.13;continue;}
+  spr.visible=visible;if(!visible)continue;
+  const f=Math.sin(Math.PI*p);m.opacity=.48*f; spr.position.set(mug.position.x+Math.sin(p*4+i)*.036+p*.045,mug.position.y+.28+p*.32,mug.position.z-p*.028);
+  spr.scale.set(.09+p*.055,.17+p*.075,1);m.rotation=Math.sin(p*4+i)*.13;
+ }
+}
 const matTex=texture(512,256,(c,w,h)=>{c.fillStyle='#235b53';c.fillRect(0,0,w,h);c.strokeStyle='#a6b5a566';for(let x=0;x<w;x+=22){c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke();}for(let y=0;y<h;y+=22){c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke();}c.strokeStyle='#e3cc9866';c.strokeRect(8,8,w-16,h-16);});
 box(scene,2.82,.015,1.00,-.10,deskY+.008,-.18,mat('#ffffff',.92,0,{map:matTex}));
 // Compact 75% ANSI board: function row, staggered alphanumeric rows,
@@ -477,7 +534,7 @@ const clock=new T.Clock();
 renderer.setAnimationLoop(()=>{const dt=Math.min(.05,clock.getDelta()),t=motion?1:1-Math.exp(-dt*7);cam.position.lerp(goalPos,t);look.lerp(goalLook,t);cam.up.lerp(goalUp,t).normalize();cam.lookAt(look);
   const now=!room.classList.contains('is-dark');if(now!==lightOn){lightOn=now;taskLight.intensity=now?42:0;lampWash.intensity=now?11:0;glowing.color.set(now?'#ffd28a':'#453b2f');orangeShell.emissiveIntensity=now?.46:0;}
   if(selectedProp){propProgress=Math.min(1,propProgress+dt*1.65);let t=motion?1:propProgress*propProgress*(3-2*propProgress);selectedProp.position.lerpVectors(selectedProp.userData.start,selectedProp.userData.end,t);selectedProp.position.y+=Math.sin(t*Math.PI)*.48;if(bookOpen){bookOpen.left.rotation.z=(1-t)*1.35;bookOpen.right.rotation.z=-(1-t)*1.35;}}
-  renderer.render(scene,cam);alignMonitor();alignObject();
+  animateSteam(clock.elapsedTime);renderer.render(scene,cam);alignMonitor();alignObject();
 });
 window.AnthologyRoom={render(data){old.render(data);drawEntries(data);if(activeScreen)updateScreens(activeScreen,collections[activeScreen]?.find(e=>e.id===screenSelections[activeScreen]?.entryId),collections[activeScreen]?.length||0);},screen(category,entry,count){old.screen(category,entry,count);updateScreens(category,entry,count);},queues:drawQueues,allLights:toggleAllLights,focus,focusNote,zoomMonitor,zoomObject,home:returnHome,clearSelection(){if(selectedProp){scene.remove(selectedProp);selectedProp=null;bookOpen=null;}},select(category,entry){if((category==='books'||category==='music')&&entry)popProp(category,entry);}};
 window.Anthology.refresh();

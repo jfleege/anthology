@@ -70,7 +70,8 @@
     {path:'assets/posters/no-country.png',size:[236,357],crop:[5,7,226,345],gamma:.62},
     {path:'assets/posters/hunter-x-hunter.png',size:[257,378],crop:[16,17,229,355],gamma:.84},
     {path:'assets/posters/samurai-champloo.png',size:[87,116],crop:[7,4,68,105],gamma:1},
-    {path:'assets/posters/late-registration.png',size:[253,251],crop:[10,16,229,229],gamma:.70}
+    {path:'assets/posters/late-registration.png',size:[253,251],crop:[10,16,229,229],gamma:.70},
+    {path:'assets/posters/the-new-abnormal.png',size:[338,334],crop:[13,24,299,299],gamma:.96}
   ];
   window.AnthologyArtRasterize=(ctx,image,w,h,mode,crop=null,gamma=1)=>{
     ctx.imageSmoothingEnabled=mode==='smooth'||!!crop;
